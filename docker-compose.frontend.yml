@@ -1,0 +1,13 @@
+# Optional external frontend. Paths are relative to the main Compose file.
+# docker compose -f docker-compose.yml -f docker-compose.frontend.yml up --build
+services:
+  front-end:
+    build:
+      context: ${MBI_FRONTEND_PATH:-../../mbi-front-end}
+      dockerfile: Dockerfile
+    env_file:
+      - ${MBI_FRONTEND_PATH:-../../mbi-front-end}/.env.docker
+    ports:
+      - "127.0.0.1:${FRONTEND_LOCAL_PORT:-3000}:3000"
+    environment:
+      PORT: "3000"

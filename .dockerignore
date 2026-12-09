@@ -1,0 +1,12 @@
+.git
+.idea
+.jpb
+.agents
+.codex
+.aws
+.env
+.env.*
+**/target
+**/node_modules
+**/*.log
+.DS_Store
