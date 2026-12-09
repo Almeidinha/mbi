@@ -24,9 +24,11 @@ import java.util.Optional;
 
 @Log4j2
 @Service
+@org.springframework.transaction.annotation.Transactional
 @RequiredArgsConstructor
 public class FiltersServiceImpl implements FiltersService {
 
+    private final com.msoft.mbi.data.security.AccessPolicy access;
     private final BIIndService indService;
     private final IndicatorMapper indicatorMapper;
     private final FiltersMapper filtersMapper;
@@ -42,8 +44,10 @@ public class FiltersServiceImpl implements FiltersService {
     }
 
     public FiltersDTO getFiltersDTOFromDTO(Integer id, IndicatorDTO dto) throws BIException {
+        access.requireIndicator(id, false);
+        if (dto != null) access.requireAdmin();
 
-        dto = Optional.ofNullable(dto).orElse(this.indService.getBIIndLogicDTO(id));
+        dto = Optional.ofNullable(dto).orElseGet(() -> this.indService.getBIIndLogicDTO(id));
         Indicator ind = this.indicatorMapper.dtoToIndicator(dto);
 
         return this.filtersMapper.filterToDTO(ind.getFilters());
@@ -90,6 +94,8 @@ public class FiltersServiceImpl implements FiltersService {
 
     @Override
     public void updateIndFilters(Integer id, FiltersDTO dto) {
+        access.requireAdmin();
+        access.requireIndicator(id, true);
         Filters filters = this.filtersMapper.dtoToFilter(dto);
 
         if (filters != null) {

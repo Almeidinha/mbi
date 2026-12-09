@@ -21,6 +21,7 @@ public class BIUserEntity extends BaseEntity {
 
     @Basic
     @Column(name = "password", length = 64)
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
     private String password;
 
     @Basic

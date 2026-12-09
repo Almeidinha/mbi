@@ -23,7 +23,8 @@ public class AuthenticationController {
 
     @PostMapping("/signin")
     public ResponseEntity<JwtAuthenticationResponse> signin(@RequestBody SigninRequest request) {
-        return ResponseEntity.ok(authenticationService.signin(request));
+        JwtAuthenticationResponse result = authenticationService.signin(request);
+        return ResponseEntity.status(result.getAuthToken() == null ? 401 : 200).body(result);
     }
 
 

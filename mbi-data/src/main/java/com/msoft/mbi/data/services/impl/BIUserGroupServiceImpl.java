@@ -14,16 +14,18 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
+@org.springframework.transaction.annotation.Transactional
 @RequiredArgsConstructor
 public class BIUserGroupServiceImpl implements BIUserGroupService {
 
     private final BIUserGroupRepository userGroupRepository;
     private final BIUserGroupMapper userGroupMapper;
     private final BICompanyService companyService;
+    private final com.msoft.mbi.data.security.AccessPolicy access;
 
     @Override
     public List<BIUserGroupDTO> findAll() {
-        return userGroupRepository.findAll().stream()
+        return userGroupRepository.findByBiCompanies_Id(access.companyId()).stream()
                 .map(userGroupMapper::biUserGroupEntityToDTO)
                 .collect(Collectors.toList());
     }
@@ -41,17 +43,19 @@ public class BIUserGroupServiceImpl implements BIUserGroupService {
     @Override
     public BIUserGroupDTO findById(Integer id) {
         return this.userGroupMapper
-                .biUserGroupEntityToDTO(this
-                        .userGroupRepository.findById(Long.valueOf(id)).orElse(null));
+                .biUserGroupEntityToDTO(access.requireGroup(id));
 
     }
 
     @Override
     public BIUserGroupDTO save(BIUserGroupDTO biUserGroupDTO) {
 
-        int companyId = companyService.getCurrentUserCompanyId();
+        access.requireAdmin();
+        if (biUserGroupDTO.getId() != null) throw new IllegalArgumentException("New groups must not specify an id");
+        int companyId = access.companyId();
 
-        BIUserGroupEntity biUserGroup = this.userGroupMapper.dtoToBIUserGroupEntity(biUserGroupDTO);
+        BIUserGroupEntity biUserGroup = BIUserGroupEntity.builder().name(biUserGroupDTO.getName())
+                .description(biUserGroupDTO.getDescription()).roleCode(biUserGroupDTO.getRoleCode()).build();
         biUserGroup.addCompany(BICompanyEntity.builder().id(companyId).build());
 
         final BIUserGroupEntity newBiUserGroup = this.userGroupRepository.save(biUserGroup);
@@ -60,7 +64,10 @@ public class BIUserGroupServiceImpl implements BIUserGroupService {
 
     @Override
     public BIUserGroupDTO update(Integer id, BIUserGroupDTO userGroupDTO) {
-        BIUserGroupEntity biUserGroup = userGroupMapper.dtoToBIUserGroupEntity(userGroupDTO);
+        BIUserGroupEntity biUserGroup = access.requireEditableGroup(id);
+        biUserGroup.setName(userGroupDTO.getName());
+        biUserGroup.setDescription(userGroupDTO.getDescription());
+        biUserGroup.setRoleCode(userGroupDTO.getRoleCode());
         biUserGroup.setId(id);
 
         this.userGroupRepository.save(biUserGroup);
@@ -70,11 +77,11 @@ public class BIUserGroupServiceImpl implements BIUserGroupService {
 
     @Override
     public void delete(BIUserGroupDTO biUserGroupDTO) {
-        this.userGroupRepository.delete(this.userGroupMapper.dtoToBIUserGroupEntity(biUserGroupDTO));
+        deleteById(biUserGroupDTO.getId());
     }
 
     @Override
     public void deleteById(Integer id) {
-        this.userGroupRepository.deleteById(Long.valueOf(id));
+        this.userGroupRepository.delete(access.requireEditableGroup(id));
     }
 }

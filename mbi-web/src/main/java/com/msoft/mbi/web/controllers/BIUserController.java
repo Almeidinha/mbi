@@ -4,7 +4,6 @@ import com.msoft.mbi.data.api.dtos.user.BIUserDTO;
 import com.msoft.mbi.data.api.dtos.user.BIUserSummary;
 import com.msoft.mbi.data.services.BIUserService;
 import com.msoft.mbi.data.services.UserService;
-import jakarta.websocket.server.PathParam;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,7 +22,7 @@ public class BIUserController {
 
     @GetMapping("/email/")
     @ResponseStatus(HttpStatus.OK)
-    public ResponseEntity<BIUserDTO> getUserByMail(@PathParam("email") String email) {
+    public ResponseEntity<BIUserDTO> getUserByMail(@RequestParam("email") String email) {
         BIUserDTO biUserDTO =  this.biUserService.findByEmail(email);
 
         if (biUserDTO != null) {
@@ -33,10 +32,9 @@ public class BIUserController {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
     }
 
-    /* TODO Create a new one that does not return password*/
     @GetMapping("/summary/email")
     @ResponseStatus(HttpStatus.OK)
-    public ResponseEntity<BIUserSummary> getUserSummaryByMail(@PathParam("email") String email) {
+    public ResponseEntity<BIUserSummary> getUserSummaryByMail(@RequestParam("email") String email) {
         Optional<BIUserSummary> biUserSummary =  this.userService.findUserSummaryByEmail(email);
         return biUserSummary.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).build());
     }
@@ -62,7 +60,7 @@ public class BIUserController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ResponseEntity<BIUserDTO> create(@RequestHeader("userEmail") String email, @RequestBody BIUserDTO userDTO){
+    public ResponseEntity<BIUserDTO> create(@RequestBody BIUserDTO userDTO){
         return ResponseEntity.ok(biUserService.save(userDTO));
     }
 

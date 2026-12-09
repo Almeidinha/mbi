@@ -10,7 +10,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
-import javax.sql.DataSource;
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -24,96 +23,41 @@ public class DatabaseInfoServiceImpl implements DatabaseInfoService {
 
     @Override
     public List<DatabaseTable> getTables(String tenantId) {
-
-        try {
-            ResultSet tablesSet = this.getTablesResultSet(tenantId);
-            return this.getTablesFromResultSet(tablesSet);
-        } catch (Exception exception) {
-            return null;
-        }
+        return withMetadata(tenantId, metadata -> metadata.getTables(metadata.getConnection().getCatalog(),
+                metadata.getConnection().getSchema(), "%", new String[]{"TABLE", "VIEW"}), this::getTablesFromResultSet);
     }
 
     @Override
     public List<DatabaseColumn> getColumns(String tenantId, String tableName) {
-
-        try {
-            ResultSet columnSet = this.getColumnsResultSet(tenantId, tableName);
-            return this.getColumnsFromResultSet(columnSet);
-        } catch (Exception exception) {
-            return null;
-        }
+        return withMetadata(tenantId, metadata -> metadata.getColumns(metadata.getConnection().getCatalog(),
+                null, tableName, null), this::getColumnsFromResultSet);
     }
 
     @Override
     public List<PrimaryKey> getPrimaryKeys(String tenantId, String tableName) {
-        try {
-            ResultSet pksSet = this.getPKResultSet(tenantId, tableName);
-            return this.getPKsFromResultSet(pksSet);
-        } catch (Exception exception) {
-            return null;
-        }
+        return withMetadata(tenantId, metadata -> metadata.getPrimaryKeys(metadata.getConnection().getCatalog(),
+                null, tableName), this::getPKsFromResultSet);
     }
 
     @Override
     public List<ForeignKey> getForeignKeys(String tenantId, String tableName) {
-        try {
-            ResultSet fksSet = this.getFKResultSet(tenantId, tableName);
-            return this.getFKsFromResultSet(fksSet);
-        } catch (Exception exception) {
-            return null;
-        }
+        return withMetadata(tenantId, metadata -> metadata.getImportedKeys(metadata.getConnection().getCatalog(),
+                null, tableName), this::getFKsFromResultSet);
     }
 
-    private ResultSet getTablesResultSet(String tenantId) throws SQLException {
-
-        JdbcTemplate jdbcTemplate = connectionManager.getNewConnection(tenantId);
-
-        DataSource dataSource = jdbcTemplate.getDataSource();
-        String catalog = dataSource.getConnection().getCatalog();
-        String schema = dataSource.getConnection().getSchema();
-        DatabaseMetaData databaseMetaData = dataSource.getConnection().getMetaData();
-        //String user = databaseMetaData.getUserName(); // Use user as catalog for DB2
-
-        String[] types = {"TABLE", "VIEW"};
-
-        return databaseMetaData.getTables(catalog, schema, "%", types);
+    private <T> List<T> withMetadata(String tenantId, MetadataQuery query, ResultReader<T> reader) {
+        JdbcTemplate template = connectionManager.getNewConnection(tenantId);
+        return template.execute((org.springframework.jdbc.core.ConnectionCallback<List<T>>) connection -> {
+            try (ResultSet rows = query.execute(connection.getMetaData())) {
+                return reader.read(rows);
+            }
+        });
     }
 
-    private ResultSet getColumnsResultSet(String tenantId, String tableName) throws SQLException {
-
-        JdbcTemplate jdbcTemplate = connectionManager.getNewConnection(tenantId);
-
-        DataSource dataSource = jdbcTemplate.getDataSource();
-        String catalog = dataSource.getConnection().getCatalog();
-        DatabaseMetaData databaseMetaData = dataSource.getConnection().getMetaData();
-        //String user = databaseMetaData.getUserName(); // Use user as catalog for DB2
-
-        return databaseMetaData.getColumns(catalog, null, tableName, null);
-    }
-
-    private ResultSet getPKResultSet(String tenantId, String tableName) throws SQLException {
-
-        JdbcTemplate jdbcTemplate = connectionManager.getNewConnection(tenantId);
-
-        DataSource dataSource = jdbcTemplate.getDataSource();
-        String catalog = dataSource.getConnection().getCatalog();
-        DatabaseMetaData databaseMetaData = dataSource.getConnection().getMetaData();
-        //String user = databaseMetaData.getUserName(); // Use user as catalog for DB2
-
-        return databaseMetaData.getPrimaryKeys(catalog, null, tableName);
-    }
-
-    private ResultSet getFKResultSet(String tenantId, String tableName) throws SQLException {
-
-        JdbcTemplate jdbcTemplate = connectionManager.getNewConnection(tenantId);
-
-        DataSource dataSource = jdbcTemplate.getDataSource();
-        String catalog = dataSource.getConnection().getCatalog();
-        DatabaseMetaData databaseMetaData = dataSource.getConnection().getMetaData();
-        //String user = databaseMetaData.getUserName(); // Use user as catalog for DB2
-
-        return databaseMetaData.getImportedKeys(catalog, null, tableName);
-    }
+    @FunctionalInterface
+    private interface MetadataQuery { ResultSet execute(DatabaseMetaData metadata) throws SQLException; }
+    @FunctionalInterface
+    private interface ResultReader<T> { List<T> read(ResultSet rows) throws SQLException; }
 
     private List<PrimaryKey> getPKsFromResultSet(ResultSet pkSet) throws SQLException {
         List<PrimaryKey> primaryKeys = new ArrayList<>();

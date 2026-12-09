@@ -33,4 +33,5 @@ public interface BIUserIndRepository extends JpaRepository<BIUserIndEntity, Inte
 
     List<BIUserIndEntity> findAllByIndicatorId(Integer indicatorId);
 
+    boolean existsByUserIdAndIndicatorIdAndCanChangeTrue(Integer userId, Integer indicatorId);
 }

@@ -10,7 +10,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Optional;
 
 
 @RestController
@@ -18,6 +17,7 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class AnalysisController {
 
+    private final com.msoft.mbi.data.security.AccessPolicy access;
     private final AnalysisService analysisService;
     private final BIIndService indService;
 
@@ -66,7 +66,13 @@ public class AnalysisController {
     @PostMapping("/{id}/table")
     @ResponseStatus(HttpStatus.OK)
     public ResponseEntity<ObjectNode> getJsonTableFromInd(@PathVariable Integer id, @RequestBody(required = false) IndicatorDTO dto) {
-        dto = Optional.ofNullable(dto).orElse(this.indService.getBIIndLogicDTO(id));
+        if (dto != null) {
+            access.requireAdmin();
+            access.requireIndicator(id, true);
+            if (!java.util.Objects.equals(dto.getCode(), id)) throw new IllegalArgumentException("Indicator id must match the URL");
+        } else {
+            dto = this.indService.getBIIndLogicDTO(id);
+        }
 
         ObjectNode table = this.analysisService.getTableAsJson(dto);
 

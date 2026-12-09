@@ -4,7 +4,6 @@ import com.msoft.mbi.data.api.data.DatabaseColumn;
 import com.msoft.mbi.data.api.data.DatabaseTable;
 import com.msoft.mbi.data.services.DatabaseInfoService;
 import com.msoft.mbi.web.requests.TablesRequest;
-import jakarta.websocket.server.PathParam;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,7 +21,7 @@ public class DatabaseInfoController {
     @GetMapping("/tables")
     @ResponseStatus(HttpStatus.OK)
     public ResponseEntity<List<DatabaseTable>> getDatabaseTables(
-            @PathParam("tenantId") String tenantId) {
+            @RequestParam("tenantId") String tenantId) {
 
         List<DatabaseTable> databaseTables = databaseInfoService.getTables(tenantId);
 
@@ -68,8 +67,8 @@ public class DatabaseInfoController {
     @GetMapping("/tables/columns")
     @ResponseStatus(HttpStatus.OK)
     public ResponseEntity<List<Map<String, List<DatabaseColumn>>>> getDatabaseTableColumns(
-            @PathParam("tenantId") String tenantId,
-            @PathParam("tableName") String[] tableNames) {
+            @RequestParam("tenantId") String tenantId,
+            @RequestParam("tableName") String[] tableNames) {
 
         List<Map<String, List<DatabaseColumn>>> tableColumns = new ArrayList<>();
 
@@ -86,8 +85,8 @@ public class DatabaseInfoController {
     @GetMapping("/columns")
     @ResponseStatus(HttpStatus.OK)
     public ResponseEntity<List<DatabaseColumn>> getDatabaseColumns(
-            @PathParam("tenantId") String tenantId,
-            @PathParam("tableName") String tableName) {
+            @RequestParam("tenantId") String tenantId,
+            @RequestParam("tableName") String tableName) {
 
         List<DatabaseColumn> databaseColumns = databaseInfoService.getColumns(tenantId, tableName);
 

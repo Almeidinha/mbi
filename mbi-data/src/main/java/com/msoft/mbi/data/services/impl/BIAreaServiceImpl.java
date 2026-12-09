@@ -4,46 +4,56 @@ import com.msoft.mbi.data.repositories.BIAreaRepository;
 import com.msoft.mbi.data.services.BIAreaService;
 import com.msoft.mbi.model.BIAreaEntity;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
 @Service
+@org.springframework.transaction.annotation.Transactional
 @RequiredArgsConstructor
 public class BIAreaServiceImpl implements BIAreaService {
 
     private final BIAreaRepository areaRepository;
+    private final com.msoft.mbi.data.security.AccessPolicy access;
 
     @Override
     public List<BIAreaEntity> findAll() {
-        return this.areaRepository.findAll(Sort.by(Sort.Direction.DESC, "description"));
+        return this.areaRepository.findByCompanyIdOrderByDescriptionDesc(access.companyId());
     }
 
     @Override
     public BIAreaEntity findById(Integer id) {
-        return this.areaRepository.findById(id).orElse(null);
+        BIAreaEntity area = this.areaRepository.findById(id).orElseThrow(() -> new org.springframework.security.access.AccessDeniedException("Access denied"));
+        access.requireCompany(area.getCompanyId());
+        return area;
     }
 
     @Override
     public BIAreaEntity save(BIAreaEntity biArea) {
+        access.requireAdmin();
+        if (biArea.getId() != null) findById(biArea.getId());
+        biArea.setCompanyId(access.companyId());
         return this.areaRepository.save(biArea);
     }
 
     @Override
     public BIAreaEntity update(Integer id, BIAreaEntity biArea) {
         biArea.setId(id);
+        access.requireAdmin();
+        if (biArea.getId() != null) findById(biArea.getId());
+        biArea.setCompanyId(access.companyId());
         return this.areaRepository.save(biArea);
     }
 
     @Override
     public void delete(BIAreaEntity biArea) {
-        this.areaRepository.delete(biArea);
+        deleteById(biArea.getId());
     }
 
     @Override
     public void deleteById(Integer id) {
-        this.areaRepository.deleteById(id);
+        access.requireAdmin();
+        this.areaRepository.delete(findById(id));
     }
 
 }

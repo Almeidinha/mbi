@@ -29,4 +29,11 @@ public interface BIIndRepository extends JpaRepository<BIIndEntity, Integer> {
 
     List<BIIndSummary> findAllProjectedBy();
 
+    @Query("SELECT bi FROM BIIndEntity bi WHERE bi.companyIdByCompany.id = :companyId AND " +
+            "(:admin = true OR EXISTS (SELECT ui FROM BIUserIndEntity ui WHERE ui.indicatorId = bi.id AND ui.userId = :userId) " +
+            "OR EXISTS (SELECT gi FROM BIUserGroupIndEntity gi WHERE gi.indicatorId = bi.id AND gi.userGroupId = :groupId))")
+    List<BIIndEntity> findVisible(@Param("companyId") Integer companyId, @Param("userId") Integer userId,
+                                @Param("groupId") Integer groupId, @Param("admin") boolean admin);
+
+    <T> List<T> findByIdIn(java.util.Collection<Integer> ids, Class<T> type);
 }

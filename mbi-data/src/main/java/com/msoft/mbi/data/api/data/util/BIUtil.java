@@ -84,8 +84,7 @@ public class BIUtil {
             double formattedValue = formatDoubleValue(parsedValue, decimalPositions);
             return numberFormat.format(formattedValue);
         } catch (NumberFormatException e) {
-            log.info("Error, canta parse the value " + value);
-            return value;
+            throw new IllegalArgumentException("Invalid numeric filter value", e);
         }
     }
 

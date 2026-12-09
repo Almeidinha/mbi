@@ -26,6 +26,8 @@ import java.util.*;
 @RequiredArgsConstructor
 public class AnalysisServiceImpl implements AnalysisService {
 
+    private final com.msoft.mbi.data.security.AccessPolicy access;
+    private final BIAreaService areaService;
     private final BIUserIndService userIndService;
     private final BIUserGroupIndService userGroupIndService;
     private final BIIndService indService;
@@ -39,7 +41,18 @@ public class AnalysisServiceImpl implements AnalysisService {
     private final BIAnalysisFieldToFieldDTOMapper biAnalysisFieldToFieldDTOMapper;
 
     @Override
+    @org.springframework.transaction.annotation.Transactional
     public IndicatorDTO createAnalysis(AnalysisInput analysisInput, String tenantId) {
+        access.requireAdmin();
+        if (analysisInput.getId() != null) throw new IllegalArgumentException("New analyses must not specify an id");
+        access.requireConnection(UUID.fromString(tenantId));
+        areaService.findById(analysisInput.getBiAreaByArea().getId());
+        if (analysisInput.getPermissions() == null) analysisInput.setPermissions(List.of());
+        for (AnalysisPermission permission : analysisInput.getPermissions()) {
+            if (permission.getType() == PermissionType.USER) access.requireUser(permission.getUserId());
+            else if (permission.getType() == PermissionType.GROUP) access.requireGroup(permission.getGroupId());
+            else throw new IllegalArgumentException("Invalid permission type");
+        }
 
         BIIndEntity biIndEntity = this.buildBIInd(analysisInput);
 
@@ -57,7 +70,9 @@ public class AnalysisServiceImpl implements AnalysisService {
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional
     public IndicatorDTO updateAnalysis(AnalysisInput analysisInput, int id) {
+        access.requireIndicator(id, true);
         BIIndEntity biIndEntity = this.indService.findById(id);
 
         int currentUserId = this.userService.getCurrentUserId();
@@ -65,7 +80,7 @@ public class AnalysisServiceImpl implements AnalysisService {
 
         biIndEntity.setTableType(analysisInput.getTableType());
 
-        if (!analysisInput.getFields().isEmpty()) {
+        if (analysisInput.getFields() != null && !analysisInput.getFields().isEmpty()) {
             List<BIAnalysisFieldEntity> fields = buildEntityFieldsFromFieldDto(analysisInput.getFields());
             fields.forEach(biIndEntity::updateField);
         }
@@ -77,6 +92,9 @@ public class AnalysisServiceImpl implements AnalysisService {
 
     @Override
     public ObjectNode getTableAsJson(IndicatorDTO dto) {
+        BIIndEntity saved = access.requireIndicator(dto.getCode(), false);
+        if (!Objects.equals(saved.getConnectionId(), dto.getTenantId())) access.requireAdmin();
+        access.requireConnection(dto.getTenantId());
 
         ObjectMapper objectMapper = new ObjectMapper();
 
@@ -86,11 +104,15 @@ public class AnalysisServiceImpl implements AnalysisService {
             Indicator ind = indicatorMapper.dtoToIndicator(dto);
 
             String sql = ind.getSqlExpression(biTenant.getDatabaseType(), false);
-            log.info("Executing SQL: {}", sql);
+            com.msoft.mbi.data.security.ReadOnlySql.validate(sql);
+            log.debug("Executing indicator {}", dto.getCode());
             JdbcTemplate jdbcTemplate = connectionManager.getNewConnection(biTenant);
             ind.startTableProcess();
 
-            jdbcTemplate.query(sql, resultSet -> {
+            jdbcTemplate.query(connection -> {
+                connection.setReadOnly(true);
+                return connection.prepareStatement(sql);
+            }, resultSet -> {
                 try {
                     ind.processCube(resultSet);
                 } catch (BIException e) {
@@ -111,7 +133,9 @@ public class AnalysisServiceImpl implements AnalysisService {
             return resultNode;
 
         } catch (BIException e) {
-            return objectMapper.createObjectNode().put("error", e.getMessage());
+            return objectMapper.createObjectNode().put("error", "Could not process analysis");
+        } catch (org.springframework.security.access.AccessDeniedException | IllegalArgumentException e) {
+            throw e;
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
@@ -180,11 +204,6 @@ public class AnalysisServiceImpl implements AnalysisService {
         BIWhereClauseEntity biWhereClause = BIWhereClauseEntity.builder()
                 .sqlText(analysisInput.getBiWhereClause().getSqlText()).build();
 
-        if (analysisInput.getId() != null) {
-            biSearchClause.setId(analysisInput.getBiSearchClause().getId());
-            bIbiFromClause.setId(analysisInput.getBiFromClause().getId());
-            biWhereClause.setId(analysisInput.getBiWhereClause().getId());
-        }
 
         return BIIndEntity.builder()
                 .companyIdByCompany(BICompanyEntity.builder().id(companyId).build())

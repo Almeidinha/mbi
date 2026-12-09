@@ -9,10 +9,12 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 @Service
+@org.springframework.transaction.annotation.Transactional
 @RequiredArgsConstructor
 public class BIUserIndServiceImpl implements BIUserIndService {
 
     private final BIUserIndRepository userIndRepository;
+    private final com.msoft.mbi.data.security.AccessPolicy access;
 
     @Override
     public List<BIUserIndEntity> findAll() {
@@ -61,6 +63,9 @@ public class BIUserIndServiceImpl implements BIUserIndService {
 
     @Override
     public void toggleIsFavorite(Integer userId, Integer indicatorId) {
+        access.requireIndicator(indicatorId, false);
+        if (!java.util.Objects.equals(userId, access.currentUser().getId()))
+            throw new org.springframework.security.access.AccessDeniedException("Access denied");
 
         boolean exist = this.userIndRepository.existsByUserIdAndIndicatorId(userId, indicatorId);
 
@@ -80,6 +85,9 @@ public class BIUserIndServiceImpl implements BIUserIndService {
 
     @Override
     public void toggleIsCanChange(Integer userId, Integer indicatorId) {
+        access.requireAdmin();
+        access.requireUser(userId);
+        access.requireIndicator(indicatorId, true);
         this.userIndRepository.toggleIsCanChange(userId, indicatorId);
     }
 

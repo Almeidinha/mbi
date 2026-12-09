@@ -41,7 +41,7 @@ public class TextCondition extends Condition {
 
         for (Object mapValue : this.valuesMap.values()) {
             String value = String.valueOf(mapValue);
-            query = query.replaceFirst("\\?", this.format(value));
+            query = query.replaceFirst("\\?", java.util.regex.Matcher.quoteReplacement(this.format(value)));
         }
 
         return query;

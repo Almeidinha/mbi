@@ -18,6 +18,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
+@org.springframework.transaction.annotation.Transactional
 @RequiredArgsConstructor
 public class BIUserServiceImpl implements BIUserService {
 
@@ -25,11 +26,13 @@ public class BIUserServiceImpl implements BIUserService {
     private final BIUserMapper userMapper;
     private final BICompanyService companyService;
     private final AuthenticationFacade authenticationFacade;
+    private final com.msoft.mbi.data.security.AccessPolicy access;
+    private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
 
 
     @Override
     public List<BIUserDTO> findAll() {
-        return this.userRepository.findAll()
+        return this.userRepository.findByBiCompany_Id(access.companyId())
                 .stream()
                 .map(userMapper::biUserEntityToDTO)
                 .collect(Collectors.toList());
@@ -37,8 +40,7 @@ public class BIUserServiceImpl implements BIUserService {
 
     @Override
     public BIUserDTO findById(Integer id) {
-        Optional<BIUserEntity> biUserIndEntity = this
-                .userRepository.findById(Long.valueOf(id));
+        Optional<BIUserEntity> biUserIndEntity = Optional.of(access.requireUser(id));
 
         return this.userMapper
                 .biUserEntityToDTO(biUserIndEntity.orElse(null));
@@ -47,7 +49,10 @@ public class BIUserServiceImpl implements BIUserService {
     @Override
     public BIUserDTO save(BIUserDTO biUserDTO) {
 
-        int companyId = this.companyService.getCurrentUserCompanyId();
+        access.requireAdmin();
+        access.requireGroup(biUserDTO.getUserGroupId());
+        if (biUserDTO.getId() != null) throw new IllegalArgumentException("New users must not specify an id");
+        int companyId = access.companyId();
 
         BIUserEntity entity = this.userMapper.dtoToBIUserEntity(biUserDTO);
         entity.setIsActive(true);
@@ -55,8 +60,8 @@ public class BIUserServiceImpl implements BIUserService {
         entity.setEmailVerified(false);
         entity.setBiCompany(BICompanyEntity.builder().id(companyId).build());
         entity.setBiUserGroupByUserGroup(BIUserGroupEntity.builder().id(biUserDTO.getUserGroupId()).build());
-        // TODO this is default "password", ask user to change on first login
-        entity.setPassword("$2a$10$nTnlwFms8RJVeb8KroNAMeU1C3z259VXombRJEARgicUuCjDZVv/2");
+        com.msoft.mbi.data.security.PasswordPolicy.validate(biUserDTO.getPassword());
+        entity.setPassword(passwordEncoder.encode(biUserDTO.getPassword()));
 
         final BIUserEntity biUser =  this.userRepository.save(entity);
         return this.userMapper.biUserEntityToDTO(biUser);
@@ -64,9 +69,9 @@ public class BIUserServiceImpl implements BIUserService {
 
     @Override
     public BIUserDTO update(Integer id, BIUserDTO biUserDTO) {
-        BIUserEntity user = userMapper.dtoToBIUserEntity(biUserDTO);
-        user.setId(id);
-
+        access.requireAdmin();
+        BIUserEntity user = access.requireUser(id);
+        applyProfile(user, biUserDTO);
         userRepository.save(user);
 
         return userMapper.biUserEntityToDTO(user);
@@ -74,36 +79,40 @@ public class BIUserServiceImpl implements BIUserService {
 
     @Override
     public BIUserDTO patch(Integer id, BIUserDTO biUserDTO) {
-        Optional<BIUserEntity> user = userRepository.findById(Long.valueOf(id));
+        return update(id, biUserDTO);
+    }
 
-        if (user.isPresent()) {
-            user.get().setFirstName(biUserDTO.getFirstName());
-            user.get().setLastName(biUserDTO.getLastName());
-            user.get().setEmail(biUserDTO.getEmail());
-            user.get().setBiUserGroupByUserGroup(BIUserGroupEntity.builder().id(biUserDTO.getUserGroupId()).build());
-
-            return userMapper.biUserEntityToDTO(userRepository.save(user.get()));
+    private void applyProfile(BIUserEntity user, BIUserDTO dto) {
+        if (dto.getUserGroupId() != null) user.setBiUserGroupByUserGroup(access.requireGroup(dto.getUserGroupId()));
+        if (dto.getFirstName() != null) user.setFirstName(dto.getFirstName());
+        if (dto.getLastName() != null) user.setLastName(dto.getLastName());
+        if (dto.getEmail() != null) user.setEmail(dto.getEmail());
+        if (dto.getIsActive() != null) user.setIsActive(dto.getIsActive());
+        if (dto.getDefaultPanel() != null) user.setDefaultPanel(dto.getDefaultPanel());
+        if (dto.getPassword() != null) {
+            com.msoft.mbi.data.security.PasswordPolicy.validate(dto.getPassword());
+            user.setPassword(passwordEncoder.encode(dto.getPassword()));
+            user.setPasswordUpdated(true);
         }
-
-        return null;
     }
 
     @Override
     public void delete(BIUserDTO biUserDTO) {
-        this.userRepository.delete(this.userMapper.dtoToBIUserEntity(biUserDTO));
+        deleteById(biUserDTO.getId());
     }
 
     @Override
     public void deleteById(Integer id) {
-        this.userRepository.deleteById(Long.valueOf(id));
+        access.requireAdmin();
+        this.userRepository.delete(access.requireUser(id));
     }
 
     @Override
     public BIUserDTO findByEmail(String email) {
         Optional<BIUserEntity> biUser  = this.userRepository.findByEmail(email);
 
-        return this.userMapper
-                .biUserEntityToDTO(biUser.orElse(null));
+        biUser.ifPresent(user -> access.requireCompany(user.getBiCompany().getId()));
+        return this.userMapper.biUserEntityToDTO(biUser.orElse(null));
     }
 
     @Override

@@ -2,7 +2,7 @@
 
 MBI is a Java/Spring Boot backend for a business intelligence application. It stores BI definitions and access metadata in MySQL, connects to external business databases through JDBC, builds SQL from indicator definitions and filters, and processes results into tabular or multidimensional JSON for a separate frontend.
 
-This guide describes the code currently present. The review backlog at the end contains proposals only; it does not mean those fixes or upgrades have been implemented.
+This guide describes the current code. The security fixes below have been implemented without changing Java, Spring, or library versions. The original review backlog is retained as historical context; the delivered-fixes section identifies what changed and what remains.
 
 ## Project structure and request flow
 
@@ -21,7 +21,7 @@ Typical analysis execution:
 4. An analysis table request loads or accepts an `IndicatorDTO`, resolves its connection, maps it to an `Indicator`, generates SQL, and runs that SQL through `JdbcTemplate` against the external database.
 5. The cube engine processes the result set and returns an object containing `table` and `indicator`.
 
-The MySQL **metadata database** is distinct from an external **reporting database**. A tenant record holds reporting connection details; its name does not imply that all API operations currently enforce tenant/company isolation. See the security backlog below.
+The MySQL **metadata database** is distinct from an external **reporting database**. A tenant record holds reporting connection details. Connection, user/group/area, and indicator operations enforce company ownership; company administrators do not bypass that boundary. Ordinary users need a user or group indicator grant to read, and a write grant for supported layout edits.
 
 ## Current toolchain
 
@@ -62,6 +62,7 @@ export SPRING_DATASOURCE_USERNAME='mbi_local'
 # Set these through your local secret store or secure shell environment:
 export SPRING_DATASOURCE_PASSWORD='<your-local-database-password>'
 export TOKEN_SIGNING_KEY='<base64-encoded-random-key>'
+export MBI_CONNECTION_ENCRYPTION_KEY='<separate-persistent-base64-key>'
 export SERVER_PORT=8081
 ```
 
@@ -69,7 +70,7 @@ Generate a random HS256 signing key with `openssl rand -base64 32` and supply it
 
 Important configuration details:
 
-- `token.signing.key` is the property used by `JwtServiceImpl`; the `jwt.auth.*` settings are not used by that service. Tokens currently expire after a hardcoded **24 hours**, regardless of `jwt.auth.expires_in`.
+- `token.signing.key` reads `TOKEN_SIGNING_KEY`; a valid key is required at startup. Tokens currently expire after **24 hours**. The unused `jwt.auth.*` settings and committed profile signing keys were removed. Signing-key changes invalidate existing tokens.
 - A plain `.env` file is not automatically read by Spring Boot. Compose reads it for interpolation and injects it into the backend via `env_file`.
 - `SERVER_PORT` is the standard override. The Compose `PORT` variable has no explicit binding in this application; the current default `dev` profile still uses 8081 unless overridden.
 - `DB_SCHEMA` can override `db.schema`, but changing it alone is insufficient: many entity mappings and the initial Liquibase changelog hardcode `biserver`. Keep that database name until the mappings and migrations are made configurable.
@@ -83,17 +84,29 @@ At startup, `SchemaInit` obtains a datasource connection and executes `create sc
 
 The database must already be reachable. Because the JDBC URL selects `biserver` before `SchemaInit` can execute, this hook cannot reliably bootstrap an absent database on its own. Provision the database first. Do not edit an already-applied Liquibase changeset; add a new changeset and test migration against a backup or disposable instance.
 
-The initial data includes a demo company, user groups, interface metadata, and an administrator user (`bidemo@gmail.com`). The password is stored as a BCrypt hash. The user-creation service labels the same hash as the default `password`; that demo login was verified against the disposable Docker smoke-test database. Treat seed accounts as development-only and replace their credentials before deployment. Public signup is currently a stub and cannot provision an account.
+The initial data includes a demo company, user groups, interface metadata, and an administrator user (`bidemo@gmail.com`). A new Liquibase changeset disables every account still using the historical shared default-password hash. Established non-default passwords are preserved.
+
+For initial administration, set `MBI_BOOTSTRAP_ADMIN_PASSWORD` to a password with at least 12 characters and at most 72 UTF-8 bytes before starting the application. It activates the seeded administrator only while that account still has the historical hash; later restarts never overwrite an established password. Other disabled default-password accounts must have their password reset and be reactivated by a company administrator. Public signup remains disabled.
+
+Reporting connection passwords are encrypted at rest using AES-256-GCM. Supply a **separate, persistent** `MBI_CONNECTION_ENCRYPTION_KEY`, generated with `openssl rand -base64 32`. Startup encrypts legacy plaintext records and verifies existing ciphertext. Back up this key alongside the database through your secret-management process. Replacing or losing it makes stored credentials unreadable; automatic key rotation/rekeying is not implemented. API responses never include these passwords. Database credentials already exposed in source/history must still be rotated by the operator.
 
 ## Build, test, and run locally
 
-From the repository root, with JDK 17 and the configured MySQL instance available:
+From the repository root with JDK 17, run the database-independent checks:
 
 ```bash
-bash mvnw clean verify
+bash mvnw test
 ```
 
-The only checked-in test is `MbiApplicationTests.contextLoads`, which starts the application and connects to MySQL. It has no separate test profile or disposable database configuration. Running it may run Liquibase against the configured database; never point this check at production.
+The database-backed context and security integration tests are opt-in and skipped by default, so this command does not touch your development database. Run the full suite with Docker:
+
+```bash
+bash scripts/test-integration.sh
+```
+
+That script creates a disposable MySQL 8.0.36 container, selects a temporary localhost port, generates test keys, runs `verify` with the `test` profile and `MBI_INTEGRATION_TEST=true`, then removes only its own container and anonymous data volume. It tests real Liquibase migrations, JPA mappings, service transactions, and the HTTP security/controller stack through MockMvc. It does not use your existing MySQL server or development volume. JDK 17, Docker, and OpenSSL are prerequisites.
+
+Do not manually enable the integration flag against a development or production database: the suite writes fixtures and runs migrations. Application startup itself also runs migrations and the credential transition described above.
 
 To build an executable artifact without running that database-dependent test:
 
@@ -130,16 +143,16 @@ Replace `1` with an existing indicator ID. A new metadata database does not nece
 
 Key routes (all except the authentication routes require authentication under the current filter chain):
 
-- `POST /api/v1/auth/signin`: authenticate. A failed login currently returns HTTP 200 with error/status fields in the body; clients must inspect the response body until this is fixed.
-- `POST /api/v1/auth/signup`: declared but unimplemented; currently returns an empty/null success body.
-- `/api/v1/connection`: connection creation; `/list` lists connections and `/{id}` supports lookup/update/patch/delete using UUID IDs. Connection requests currently bind directly to `BITenantEntity`.
-- `/api/v1/database`: external database metadata. `POST /tables` and `POST /tables/full` accept `TablesRequest` with `tenantId` and `tableNames`. GET metadata routes currently use an inappropriate WebSocket `@PathParam` annotation and need correction before being relied on.
+- `POST /api/v1/auth/signin`: authenticate. The successful `authToken`/`email` envelope is preserved; failures return HTTP **401** with a generic error. Invalid, expired, deleted-user, or disabled-user bearer tokens also return 401.
+- `POST /api/v1/auth/signup`: disabled (403 for authenticated callers); it no longer returns a misleading empty success.
+- `/api/v1/connection`: connection creation; `/list` lists connections and `/{id}` supports lookup/update/patch/delete using UUID IDs. Connection requests bind to `BITenantEntity`; these routes require ADMIN authority and company ownership. Passwords are write-only; omitting a password on PUT/PATCH retains the existing secret.
+- `/api/v1/database`: external database metadata. `POST /tables` and `POST /tables/full` accept `TablesRequest` with `tenantId` and `tableNames`. GET routes bind MVC query parameters. Metadata routes require ADMIN authority and an approved connection in the caller's company.
 - `POST /api/v1/analysis/new`: save an analysis using `AnalysisInput`; `PUT /{id}` updates part of an existing definition.
-- `GET /api/v1/analysis/{id}`: retrieve the indicator DTO. `GET /{id}/table` executes its saved definition. `POST /{id}/table` accepts an optional `IndicatorDTO` override and executes that definition.
+- `GET /api/v1/analysis/{id}`: retrieve the indicator DTO. `GET /{id}/table` executes its saved definition. `POST /{id}/table` accepts an optional `IndicatorDTO` override for administrators, with a matching path/body indicator ID. Non-administrators use saved definitions; arbitrary SQL/connection overrides are denied.
 - `/api/v1/indicator`: indicator lists, summaries, definitions, and sequence settings. The sequence-changing route currently uses GET and should be changed.
 - `/api/v1/filters`: retrieve, build, remove, and save filter definitions. See `FilterBuilderInput` and `FiltersDTO` for request shapes.
 - Additional controllers manage users, groups, areas, interfaces/actions, analysis fields, indicator assignments, and dimension/metric restrictions.
-- `/api/v1/test/**`: development/debug endpoints currently registered in the application; these are not a production API contract.
+- `/api/v1/test/**` and implicit Spring Data REST repository endpoints are blocked. Only explicit API routes and authenticated actuator health are allowed.
 
 For analysis creation, consult `AnalysisInput`: it includes `connectionId`, `name`, `tableType` (1 default, 2 multidimensional), `defaultDisplay`, `biAreaByArea`, `fields`, `biSearchClause`, `biFromClause`, `biWhereClause`, and `permissions`. Nested DTOs determine the exact JSON shape. There is no generated OpenAPI contract in this repository; do not assume generic CRUD payloads fit all routes.
 
@@ -150,9 +163,9 @@ For analysis creation, consult `AnalysisInput`: it includes `connectionId`, `nam
 - Maven includes MySQL, SQL Server, and Oracle JDBC dependencies.
 - OpenEdge is supplied as a local system JAR, which is not on the executable JAR's runtime classpath as currently packaged.
 - PostgreSQL, DB2, and Informix drivers are not declared in the POMs. Their enum entries alone do not make those connections operational.
-- MySQL uses enum value **0**, but `BITenantEntity.fillTransient()` initializes `databaseType` only when the stored value is greater than zero. Reloading a MySQL connection leaves its type null. Newly submitted entities also lack a reliable derivation of this transient property. Fix this before relying on external MySQL execution.
+- MySQL enum value **0** now resolves correctly for newly submitted and reloaded connections; the transient type is derived from the stored numeric value.
 
-Use reporting credentials restricted to the required read-only data. The current API accepts SQL fragments and client-provided reporting URLs, so connection and query authoring must be treated as privileged capabilities until authorization is enforced.
+Use reporting credentials restricted by the database server to the required read-only data. Connection and SQL authoring require ADMIN authority; ordinary users cannot submit arbitrary table DTO overrides or persist filter SQL. `MBI_REPORTING_ALLOWED_HOSTS` is an exact, comma-separated host allowlist set by the operator; empty disables reporting connections. Network JDBC URLs must match the selected driver; user-info, multi-host URLs, and unsupported driver properties are rejected. The current validator requires Oracle service URLs in `jdbc:oracle:thin:@//host:port/service` form. SQL guards reject comments, multiple statements, known writes/file operations, and common delay functions; JDBC requests read-only connections with a configurable `mbi.reporting.query-timeout-seconds` (default 30). These are defense-in-depth controls, not a general SQL sandbox. Trusted reporting authors and database-enforced read-only grants remain required. A full parameterized filter/compiler migration and bounded cube cardinality are follow-up work.
 
 ## Docker development
 
@@ -166,10 +179,13 @@ Generate a signing key and set it in your local `.env`, or export it in your dev
 
 ```bash
 export TOKEN_SIGNING_KEY="$(openssl rand -base64 32)"
+# Generate the encryption key ONCE for a new database, then persist it securely.
+export MBI_CONNECTION_ENCRYPTION_KEY="$(openssl rand -base64 32)"
+export MBI_BOOTSTRAP_ADMIN_PASSWORD='<your-initial-admin-password>'
 docker compose config --quiet
 ```
 
-Keep the same key across restarts if existing login tokens should remain valid. Compose fails early when the signing key or database password is missing. These are local-development settings; the backend and database published ports bind only to `127.0.0.1`.
+Persist both keys outside source control. Keep the signing key across restarts if existing login tokens should remain valid; the encryption key must remain the same for the database. Do not regenerate that key when reusing an existing volume. Compose fails early when the signing key, persistent encryption key, or database password is missing. These are local-development settings; the backend and database published ports bind only to `127.0.0.1`.
 
 ### MySQL in Docker, backend in IntelliJ
 
@@ -183,7 +199,10 @@ Run `MbiApplication` from the IDE with JDK 17 and these environment settings:
 - `SPRING_DATASOURCE_URL=jdbc:mysql://localhost:3307/biserver?allowPublicKeyRetrieval=true&sslMode=DISABLED`
 - `SPRING_DATASOURCE_USERNAME=root`
 - `SPRING_DATASOURCE_PASSWORD`: the same value as `MYSQLDB_ROOT_PASSWORD`
-- `TOKEN_SIGNING_KEY`: the same generated key
+- `TOKEN_SIGNING_KEY`: the same generated signing key
+- `MBI_CONNECTION_ENCRYPTION_KEY`: the persistent credential encryption key
+- `MBI_BOOTSTRAP_ADMIN_PASSWORD`: only for initial seeded-admin activation
+- `MBI_REPORTING_ALLOWED_HOSTS`: the reporting database hostnames you explicitly approve
 
 The IDE-run backend listens on **8081** by default. If `MYSQLDB_LOCAL_PORT` is customized, use that port in its JDBC URL. TLS is disabled only for this local Docker database. This workflow supports normal IDE breakpoints and avoids rebuilding an image for each code change.
 
@@ -218,7 +237,19 @@ docker compose down
 
 MySQL data persists in the named `db` volume. Adding `-v` deletes that data; do not use it to resolve credential issues unless the data is disposable. MySQL initialization variables create the database/root credentials only for a fresh volume; changing `.env` does not reset an existing database password. This stack creates its own database container/volume and does not automatically use a MySQL server already running at host port 3306.
 
-## Validation recorded on 2026-12-09
+## Delivered security fixes (2026-12-09)
+
+- Enforced company ownership and indicator read/write grants across the exposed service paths. User, group, connection, permission, and SQL-authoring changes require administrators; favorite toggles target only the current user. Shared groups cannot be edited by one company's administrator. New analyses and permission changes are transactional.
+- Blocked debug routes and repository-export bypasses, restricted CORS origins, and hardened JWT account-state/signature/expiry failures. Successful API response structures and existing routes are retained where possible.
+- Removed shared profile signing keys/passwords, made new/reset user passwords explicit and BCrypt-hashed, disabled legacy shared-default accounts, and added one-time seed-admin bootstrap. Passwords are excluded from DTO/entity/projection responses and sensitive `toString()` output.
+- Added AES-GCM connection-password storage with a startup transition for legacy plaintext, approved reporting hosts/driver options, read-only SQL checks and JDBC execution, query timeouts, and deterministic metadata connection/result-set cleanup. Per-call Hikari pools were replaced with unpooled JDBC connections; bounded shared pooling and cube limits remain future work.
+- Fixed regex replacement of filter values containing dollars/backslashes and rejected invalid numeric text instead of treating it as SQL. Narrowed partial-totalization payload fields to `FieldDTO` so deserialization cannot traverse an internal engine/ObjectMapper graph; this also fixed an existing HTTP 415 error on indicator DTO requests.
+
+Compatibility changes are intentional: denied access returns 403, authentication failures return 401, credentials are no longer returned, user creation requires a password, and SQL/connection authoring is administrator-only. Foreign or invisible IDs return 403 rather than revealing record existence. The unused `userEmail` header is no longer required for user creation; identity always comes from authentication.
+
+The security suite covers access isolation, user/group grants, permission escalation, JWT signature/expiry/account state, CORS, credential serialization/encryption, JDBC resources, explicit password creation, legacy-secret migration, bootstrap idempotence, and analysis/permission rollback. Final verification: **55 checks passed** in `bash scripts/test-integration.sh` (37 data-module checks and 18 web-module checks, including 12 database-backed checks). The default `bash mvnw test` passed **43 database-independent checks** and skipped the 12 opt-in database checks. The Docker configuration validates with the required keys, and the rebuilt Java 17 container passed an isolated live HTTP/JDBC smoke test: bootstrap login, rejection of the old default password, anonymous 401, authenticated health UP, blocked debug access, secret-free connection creation, encrypted storage, metadata retrieval, and rejection of an unapproved reporting host. All disposable test containers/volumes were removed; the pre-existing development database was not used by these tests. No Java, Spring, or dependency versions were changed. The local `.env` file is preserved on disk but removed from tracking and ignored; only `.env.example` belongs in source control. Historic credentials in Git history need operator rotation; repository configuration changes cannot revoke them.
+
+## Initial validation before security fixes (2026-12-09)
 
 This was a source/configuration review across the modules, compilation, database-backed context tests, fresh-database migrations, repeat startup, packaging, and archive inspection. It was not a live penetration test, an exhaustive dead-code proof, a dependency vulnerability scan, or a benchmark.
 
@@ -236,7 +267,9 @@ This was a source/configuration review across the modules, compilation, database
 - Both vendor classes were loadable through the container launcher: Bestcode `MathParserFactory` resolved, and the OpenEdge driver executed its own main method, reporting **5.1.4.000142**. This establishes classpath availability, not external-server compatibility or a safe library upgrade target.
 - The optional frontend override passed Compose structure validation with environment-file resolution disabled; its external checkout, environment file, build, and application were not available for a runtime test. The isolated smoke-test containers and disposable database volume were removed afterward; the pre-existing local MySQL database was not used by this container test.
 
-## Proposed changes — not applied
+## Original review backlog (historical baseline)
+
+This section records the original findings. Several security/correctness items have now been addressed above; remaining upgrades, performance work, and broader cleanup are not implemented by this security batch.
 
 ### Priority 0: authorization and secrets
 

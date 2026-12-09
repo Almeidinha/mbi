@@ -13,4 +13,6 @@ public interface BIUserGroupIndRepository extends JpaRepository<BIUserGroupIndEn
     @Modifying
     @Query(value = "DELETE FROM BIUserGroupIndEntity WHERE indicatorId = :indicatorId")
     void deleteByIndicatorId(@Param("indicatorId") Integer indicatorId);
+    boolean existsByUserGroupIdAndIndicatorId(Integer groupId, Integer indicatorId);
+    boolean existsByUserGroupIdAndIndicatorIdAndCanEditTrue(Integer groupId, Integer indicatorId);
 }

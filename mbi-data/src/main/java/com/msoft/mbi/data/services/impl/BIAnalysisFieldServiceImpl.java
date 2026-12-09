@@ -14,9 +14,11 @@ import org.apache.commons.collections4.IterableUtils;
 import org.springframework.stereotype.Service;
 
 @Service
+@org.springframework.transaction.annotation.Transactional
 @RequiredArgsConstructor
 public class BIAnalysisFieldServiceImpl implements BIAnalysisFieldService {
 
+    private final com.msoft.mbi.data.security.AccessPolicy access;
     private final  BIAnalysisFieldRepository analysisFieldRepository;
     private final BIAnalysisFieldMapper analysisFieldMapper;
 
@@ -27,6 +29,7 @@ public class BIAnalysisFieldServiceImpl implements BIAnalysisFieldService {
 
     @Override
     public BIAnalysisFieldEntity findById(BiAnalysisFieldId id) {
+        access.requireIndicator(id.getIndicatorId(), false);
         Optional<BIAnalysisFieldEntity> biAnalysisField = this
                 .analysisFieldRepository.findById((id));
 
@@ -43,6 +46,8 @@ public class BIAnalysisFieldServiceImpl implements BIAnalysisFieldService {
 
     @Override
     public BIAnalysisFieldEntity save(BIAnalysisFieldEntity biAnalysisField) {
+        access.requireAdmin();
+        access.requireIndicator(biAnalysisField.getId().getIndicatorId(), true);
         return this.analysisFieldRepository.save(biAnalysisField);
     }
 
@@ -58,6 +63,7 @@ public class BIAnalysisFieldServiceImpl implements BIAnalysisFieldService {
     */
     @Override
     public BIAnalysisFieldEntity update(BiAnalysisFieldId id, BIAnalysisFieldEntity field) {
+        access.requireIndicator(id.getIndicatorId(), true);
         return this.analysisFieldRepository.findById(id)
                 .map(entity -> {
                     if (field.getTitle() != null) {
@@ -142,11 +148,15 @@ public class BIAnalysisFieldServiceImpl implements BIAnalysisFieldService {
 
     @Override
     public void delete(BIAnalysisFieldEntity entity) {
+        access.requireAdmin();
+        access.requireIndicator(entity.getId().getIndicatorId(), true);
         this.analysisFieldRepository.delete(entity);
     }
 
     @Override
     public void deleteById(BiAnalysisFieldId fieldId) {
+        access.requireAdmin();
+        access.requireIndicator(fieldId.getIndicatorId(), true);
         this.analysisFieldRepository.deleteById(fieldId);
     }
 

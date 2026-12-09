@@ -18,6 +18,10 @@ public class BIUserDTO extends BaseDTO {
 
     private Integer id;
 
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
+    @lombok.ToString.Exclude
+    private String password;
+
     private Integer userGroupId;
 
     private String firstName;

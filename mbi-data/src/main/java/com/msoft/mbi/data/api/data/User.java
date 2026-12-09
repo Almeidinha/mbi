@@ -16,6 +16,8 @@ import java.util.stream.Collectors;
 public class User implements UserDetails {
 
     private String userName;
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @lombok.ToString.Exclude
     private String password;
     private boolean isEnabled;
     private List<GrantedAuthority> authorities;
@@ -26,6 +28,7 @@ public class User implements UserDetails {
         this.isEnabled = biUser.getIsActive();
         this.authorities = Arrays.stream(
                 biUser.getBiUserGroupByUserGroup().getRoleCode().split(","))
+                .map(String::trim).filter(role -> !role.isEmpty())
                 .map(SimpleGrantedAuthority::new)
                 .collect(Collectors.toList()
         );

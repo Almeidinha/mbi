@@ -58,6 +58,8 @@ public class FiltersController {
         try {
             FiltersDTO filters = this.filtersService.removeFilter(input);
             return ResponseEntity.ok(filters);
+        } catch (org.springframework.security.access.AccessDeniedException exception) {
+            throw exception;
         } catch (Exception exception) {
             log.error("Error while building Filter: " + exception.getMessage());
             return null;

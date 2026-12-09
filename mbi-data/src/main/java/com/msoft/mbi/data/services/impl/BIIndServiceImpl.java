@@ -1,111 +1,64 @@
 package com.msoft.mbi.data.services.impl;
 
-import com.msoft.mbi.data.api.dtos.indicators.BIIndInfoDTO;
-import com.msoft.mbi.data.api.dtos.indicators.BIIndSummary;
-import com.msoft.mbi.data.api.dtos.indicators.IndicatorDTO;
+import com.msoft.mbi.data.api.dtos.indicators.*;
 import com.msoft.mbi.data.api.mapper.indicators.BIIndInfoMapper;
 import com.msoft.mbi.data.api.mapper.indicators.entities.BIIndToIndicatorDTOMapper;
 import com.msoft.mbi.data.repositories.BIIndRepository;
+import com.msoft.mbi.data.security.AccessPolicy;
 import com.msoft.mbi.data.services.BIIndService;
 import com.msoft.mbi.model.BIIndEntity;
-import java.util.Collections;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
 public class BIIndServiceImpl implements BIIndService {
-
     private final BIIndRepository indRepository;
     private final BIIndInfoMapper indMapper;
     private final BIIndToIndicatorDTOMapper biIndToIndicatorDTOMapper;
+    private final AccessPolicy access;
 
-    @Override
-    public List<BIIndEntity> findAll() {
-        return Collections.emptyList();
+    @Override public List<BIIndEntity> findAll() { return access.visibleIndicators(); }
+    @Override public BIIndEntity findById(Integer id) { return access.requireIndicator(id, false); }
+
+    @Override public BIIndEntity save(BIIndEntity entity) {
+        if (entity.getId() == null) access.requireAdmin();
+        else access.requireIndicator(entity.getId(), true);
+        access.requireCompany(entity.getCompanyIdByCompany().getId());
+        access.requireConnection(entity.getConnectionId());
+        return indRepository.save(entity);
     }
 
-    @Override
-    public BIIndEntity findById(Integer id) {
-        Optional<BIIndEntity> biIndEntity = this
-                .indRepository.findById((id));
-
-        return biIndEntity.orElse(null);
+    @Override public BIIndEntity update(Integer id, BIIndEntity entity) {
+        access.requireIndicator(id, true);
+        entity.setId(id);
+        return save(entity);
     }
 
-    @Override
-    public BIIndEntity save(BIIndEntity biIndEntity) {
-        return this.indRepository.save(biIndEntity);
+    @Override public void delete(BIIndEntity entity) { deleteById(entity.getId()); }
+    @Override public void deleteById(Integer id) {
+        access.requireAdmin();
+        indRepository.delete(access.requireIndicator(id, true));
     }
 
-    @Override
-    public BIIndEntity update(Integer id, BIIndEntity biInd) {
-        biInd.setId(id);
-        return this.indRepository.save(biInd);
+    @Override public BIIndInfoDTO getBIIndDTO(int id) { return indMapper.biEntityToDTO(findById(id)); }
+    @Override public List<BIIndInfoDTO> findAllDTOs() {
+        return findAll().stream().map(indMapper::biEntityToDTO).toList();
     }
-
-    @Override
-    public void delete(BIIndEntity object) {
-        this.indRepository.delete(object);
+    @Override public IndicatorDTO getBIIndLogicDTO(int id) { return biIndToIndicatorDTOMapper.biEntityToDTO(findById(id)); }
+    @Override public List<IndicatorDTO> findAllBIIndLogicDTOs() {
+        return findAll().stream().map(biIndToIndicatorDTOMapper::biEntityToDTO).toList();
     }
-
-    @Override
-    public void deleteById(Integer id) {
-        this.indRepository.deleteById(id);
+    @Override public void changeSequence(int id, boolean sequence) {
+        access.requireIndicator(id, true);
+        indRepository.changeSequence(id, sequence);
     }
-
-    @Override
-    public BIIndInfoDTO getBIIndDTO(int biIndId) {
-        Optional<BIIndEntity> biIndEntity = this
-                .indRepository.findById((biIndId));
-
-        return this.indMapper.biEntityToDTO(biIndEntity.orElse(null));
+    @Override public List<BIIndInfoDTO> getIndicatorListDescription() { return findAllDTOs(); }
+    @Override public List<BIIndSummary> getBiSummary() {
+        List<Integer> ids = findAll().stream().map(BIIndEntity::getId).toList();
+        return ids.isEmpty() ? List.of() : indRepository.findByIdIn(ids, BIIndSummary.class);
     }
-
-    @Override
-    public List<BIIndInfoDTO> findAllDTOs() {
-        return  this.indRepository.findAll().stream()
-                .map(this.indMapper::biEntityToDTO)
-                .toList();
-    }
-
-    @Override
-    public IndicatorDTO getBIIndLogicDTO(int biIndId) {
-        Optional<BIIndEntity> biIndEntity = this
-                .indRepository.findById((biIndId));
-
-        return this.biIndToIndicatorDTOMapper.biEntityToDTO(biIndEntity.orElse(null));
-    }
-
-    @Override
-    public List<IndicatorDTO> findAllBIIndLogicDTOs() {
-        return  this.indRepository.findAll().stream()
-                .map(this.biIndToIndicatorDTOMapper::biEntityToDTO)
-                .toList();
-    }
-
-    @Override
-    public void changeSequence(int id, boolean hasSequence) {
-        this.indRepository.changeSequence(id, hasSequence);
-    }
-
-    @Override
-    public List<BIIndInfoDTO> getIndicatorListDescription() {
-        return this.indRepository.getIndicatorListDescription();
-    }
-
-
-    @Override
-    public List<BIIndSummary> getBiSummary() {
-        return this.indRepository.findBy(BIIndSummary.class);
-    }
-
-    @Override
-    public List<BIIndSummary> findAllProjectedBy() {
-        return this.indRepository.findAllProjectedBy();
-    }
-
+    @Override public List<BIIndSummary> findAllProjectedBy() { return getBiSummary(); }
 }

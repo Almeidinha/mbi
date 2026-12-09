@@ -7,7 +7,7 @@ import org.mapstruct.factory.Mappers;
 
 import java.util.List;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = FieldMapper.class)
 public interface PartialTotalizationMapper {
 
     PartialTotalizationMapper PARTIAL_TOTALIZATION_MAPPER = Mappers.getMapper(PartialTotalizationMapper.class);

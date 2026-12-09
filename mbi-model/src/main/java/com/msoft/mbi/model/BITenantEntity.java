@@ -32,7 +32,7 @@ public class BITenantEntity {
 
     @Basic
     @Column(name = "database_type_value", nullable = false)
-    private int databaseTypeValue;
+    private Integer databaseTypeValue;
 
     @Column(nullable = false, columnDefinition = "text")
     private String url;
@@ -74,16 +74,15 @@ public class BITenantEntity {
     private String username;
 
     @Column(nullable = false, columnDefinition = "text")
+    @Convert(converter = com.msoft.mbi.model.security.ConnectionSecretConverter.class)
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @lombok.ToString.Exclude
     private String password;
 
     @Transient
     private DatabaseType databaseType;
 
-    @PostLoad
-    void fillTransient() {
-        if (databaseTypeValue > 0) {
-            this.databaseType = DatabaseType.of(databaseTypeValue);
-        }
+    public DatabaseType getDatabaseType() {
+        return databaseTypeValue == null ? null : DatabaseType.of(databaseTypeValue);
     }
-
 }

@@ -6,4 +6,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface BIAreaRepository extends JpaRepository<BIAreaEntity, Integer> {
+    java.util.List<com.msoft.mbi.model.BIAreaEntity> findByCompanyIdOrderByDescriptionDesc(Integer companyId);
 }

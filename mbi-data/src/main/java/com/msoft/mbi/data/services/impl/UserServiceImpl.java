@@ -17,6 +17,7 @@ import java.util.Optional;
 public class UserServiceImpl implements UserService {
 
     private final BIUserRepository userRepository;
+    private final com.msoft.mbi.data.security.AccessPolicy access;
 
     @Override
     public List<BIUserEntity> getUsers() {
@@ -40,6 +41,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public Optional<BIUserSummary> findUserSummaryByEmail(String email) {
+        userRepository.findByEmail(email).ifPresent(user -> access.requireCompany(user.getBiCompany().getId()));
         return this.userRepository.findUserSummaryByEmail(email);
     }
 

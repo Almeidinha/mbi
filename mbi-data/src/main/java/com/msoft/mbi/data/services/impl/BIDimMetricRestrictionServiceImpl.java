@@ -11,10 +11,12 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
+@org.springframework.transaction.annotation.Transactional
 @RequiredArgsConstructor
 public class BIDimMetricRestrictionServiceImpl implements BIDimMetricRestrictionService {
 
     private final BIDimMetricRestrictionRepository repository;
+    private final com.msoft.mbi.data.security.AccessPolicy access;
 
     @Override
     public List<BIDimMetricRestrictionEntity> findAll() {
@@ -28,6 +30,8 @@ public class BIDimMetricRestrictionServiceImpl implements BIDimMetricRestriction
 
     @Override
     public BIDimMetricRestrictionEntity save(BIDimMetricRestrictionEntity metricRestriction) {
+        access.requireAdmin();
+        access.requireIndicator(metricRestriction.getIndicatorId(), true);
         return this.repository.save(metricRestriction);
     }
 
@@ -38,6 +42,8 @@ public class BIDimMetricRestrictionServiceImpl implements BIDimMetricRestriction
 
     @Override
     public void delete(BIDimMetricRestrictionEntity entity) {
+        access.requireAdmin();
+        access.requireIndicator(entity.getIndicatorId(), true);
         this.repository.delete(entity);
     }
 
@@ -48,6 +54,7 @@ public class BIDimMetricRestrictionServiceImpl implements BIDimMetricRestriction
 
     @Override
     public List<MetricDimensionRestrictionEntityDTO> findAllByIndicatorId(Integer indicatorId) {
+        access.requireIndicator(indicatorId, false);
         return this.repository.findAllByIndicatorId(indicatorId);
     }
 
@@ -60,6 +67,8 @@ public class BIDimMetricRestrictionServiceImpl implements BIDimMetricRestriction
 
     @Override
     public void deleteAll(List<BIDimMetricRestrictionEntity> restrictionEntities) {
+        access.requireAdmin();
+        restrictionEntities.forEach(entity -> access.requireIndicator(entity.getIndicatorId(), true));
         this.repository.deleteByIndicatorIds(restrictionEntities.stream()
                 .map(BIDimMetricRestrictionEntity::getIndicatorId)
                 .collect(Collectors.toSet()));
@@ -67,16 +76,22 @@ public class BIDimMetricRestrictionServiceImpl implements BIDimMetricRestriction
 
     @Override
     public void deleteByIndicator(Integer indicatorId) {
+        access.requireAdmin();
+        access.requireIndicator(indicatorId, true);
         this.repository.deleteByIndicatorId(indicatorId);
     }
 
     @Override
     public void deleteByMetric(Integer indicatorId, Integer metricId) {
+        access.requireAdmin();
+        access.requireIndicator(indicatorId, true);
         this.repository.deleteByIndicatorIdAndMetricId(indicatorId, metricId);
     }
 
     @Override
     public void deleteByDimension(Integer indicatorId, Integer metricId, Integer dimensionId) {
+        access.requireAdmin();
+        access.requireIndicator(indicatorId, true);
         this.repository.deleteByIndicatorIdAndMetricIdAndDimensionId(indicatorId, metricId, dimensionId);
     }
 

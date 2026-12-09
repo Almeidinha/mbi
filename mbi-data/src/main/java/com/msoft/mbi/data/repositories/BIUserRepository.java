@@ -18,4 +18,5 @@ public interface BIUserRepository extends JpaRepository<BIUserEntity, Long> {
 
     Optional<BIUserSummary> findUserSummaryByEmail(String email);
 
+    java.util.List<BIUserEntity> findByBiCompany_Id(Integer companyId);
 }

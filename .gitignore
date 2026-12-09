@@ -30,3 +30,8 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Local credentials and deployment secrets
+.env
+.env.*
+!.env.example

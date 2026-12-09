@@ -7,4 +7,10 @@
    <include file="/db/changelog/create-database/initial-db.xml"/>
    <include file="/db/changelog/initial-load/db.initial-load.xml"/>
 
+   <changeSet id="disable-shared-default-passwords" author="mbi-security">
+       <update tableName="bi_user">
+           <column name="is_active" valueBoolean="false"/>
+           <where>password = '$2a$10$nTnlwFms8RJVeb8KroNAMeU1C3z259VXombRJEARgicUuCjDZVv/2'</where>
+       </update>
+   </changeSet>
 </databaseChangeLog>
