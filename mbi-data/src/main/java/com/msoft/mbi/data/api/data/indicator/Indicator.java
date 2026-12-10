@@ -1,8 +1,8 @@
 package com.msoft.mbi.data.api.data.indicator;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import com.msoft.mbi.cube.multi.Cube;
 import com.msoft.mbi.cube.multi.generation.*;
 import com.msoft.mbi.cube.multi.metadata.ColorAlertMetadata;

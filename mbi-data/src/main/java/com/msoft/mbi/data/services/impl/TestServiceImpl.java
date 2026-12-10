@@ -1,7 +1,7 @@
 package com.msoft.mbi.data.services.impl;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import com.msoft.mbi.data.api.data.exception.BIException;
 import com.msoft.mbi.data.api.data.filters.FiltersTree;
 import com.msoft.mbi.data.api.data.indicator.Indicator;

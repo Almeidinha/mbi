@@ -1,6 +1,6 @@
 package com.msoft.mbi;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.msoft.mbi.data.api.dtos.filters.*;
 import com.msoft.mbi.data.api.dtos.indicators.*;
 import com.msoft.mbi.data.repositories.BITenantRepository;
@@ -8,7 +8,7 @@ import com.msoft.mbi.model.BITenantEntity;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.*;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.test.context.support.WithMockUser;

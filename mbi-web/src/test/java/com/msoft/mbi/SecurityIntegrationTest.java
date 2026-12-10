@@ -6,7 +6,7 @@ import com.msoft.mbi.model.BITenantEntity;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -35,7 +35,7 @@ class SecurityIntegrationTest {
     @Autowired BITenantRepository connections;
     @Autowired com.msoft.mbi.data.services.AnalysisService analyses;
     @Autowired com.msoft.mbi.model.security.ConnectionSecretConverter secrets;
-    @org.springframework.boot.test.mock.mockito.SpyBean
+    @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
     com.msoft.mbi.data.services.BIUserIndService userPermissions;
     UUID ownConnection;
     UUID foreignConnection;

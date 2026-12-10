@@ -21,6 +21,6 @@ public class BIGraphAlertPK implements Serializable {
 
     private int alertId;
 
-    private String isMark;
+    private boolean isMark;
 
 }

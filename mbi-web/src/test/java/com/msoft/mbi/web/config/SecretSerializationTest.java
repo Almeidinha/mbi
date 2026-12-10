@@ -1,5 +1,5 @@
 package com.msoft.mbi.web.config;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.msoft.mbi.model.*;
 import com.msoft.mbi.model.security.ConnectionSecretConverter;
 import com.msoft.mbi.data.api.dtos.user.BIUserDTO;
@@ -8,7 +8,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 class SecretSerializationTest {
-    ObjectMapper json = new ObjectMapper();
+    ObjectMapper json = tools.jackson.databind.json.JsonMapper.builder()
+            .disable(tools.jackson.databind.DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES).build();
     @Test void connectionPasswordIsAcceptedButNeverReturnedOrLogged() throws Exception {
         BITenantEntity entity = json.readValue("{\"password\":\"sensitive\",\"databaseTypeValue\":0}", BITenantEntity.class);
         assertEquals("sensitive", entity.getPassword());

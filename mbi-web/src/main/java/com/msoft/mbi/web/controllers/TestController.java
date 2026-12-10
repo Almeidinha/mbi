@@ -1,6 +1,6 @@
 package com.msoft.mbi.web.controllers;
 
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.ObjectNode;
 import com.msoft.mbi.data.api.data.exception.BIException;
 import com.msoft.mbi.data.api.dtos.filters.FiltersDTO;
 import com.msoft.mbi.data.services.TestService;

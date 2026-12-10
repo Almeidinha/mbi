@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# JDK 17 and Docker are required. Never uses a developer's existing database.
+# JDK 25 and Docker are required. Never uses a developer's existing database.
 container_id=""
 cleanup() {
   if [[ -n "$container_id" ]]; then docker rm --force --volumes "$container_id" >/dev/null; fi

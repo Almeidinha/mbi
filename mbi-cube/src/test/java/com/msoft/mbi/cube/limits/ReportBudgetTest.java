@@ -22,7 +22,7 @@ class ReportBudgetTest {
         time.set(100_000_000); assertEquals("REPORT_TIMEOUT",assertThrows(ReportLimitException.class,budget::check).getCode());
     }
     @Test void outputStopsBeforeAllocatingTooManyCells() {
-        var json = new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode();
+        var json = new tools.jackson.databind.ObjectMapper().createObjectNode();
         JsonPrinter printer = new JsonPrinter(json,new ReportBudget(limits())); printer.openLine();
         printer.printColumn("style","one"); printer.printColumn("style","two");
         assertThrows(ReportLimitException.class,() -> printer.printColumn("style","three"));

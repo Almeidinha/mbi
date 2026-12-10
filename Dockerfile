@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM maven:3.9-eclipse-temurin-17 AS build
+FROM maven:3.10.2-eclipse-temurin-25 AS build
 
 WORKDIR /build
 COPY pom.xml ./
@@ -15,7 +15,7 @@ COPY mbi-web/src mbi-web/src
 # The context test needs MySQL; run verification separately against a test database.
 RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp package -DskipTests
 
-FROM eclipse-temurin:17-jre-jammy AS runtime
+FROM eclipse-temurin:25-jre-noble AS runtime
 
 WORKDIR /app
 RUN groupadd --system mbi && useradd --system --gid mbi --home-dir /app mbi

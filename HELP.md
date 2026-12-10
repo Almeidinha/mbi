@@ -25,9 +25,9 @@ The MySQL **metadata database** is distinct from an external **reporting databas
 
 ## Current toolchain
 
-- Java **17** is the declared baseline. Use JDK 17 for the existing build.
-- Spring Boot **3.2.5** manages most Spring, Hibernate, Jackson, logging, test, and JDBC dependency versions.
-- The checked-in Maven wrapper uses Maven **3.8.4**. A global Maven installation is optional.
+- Java **25 LTS** is the build and runtime baseline; verification uses Temurin **25.0.5.1**.
+- Spring Boot **4.2.0** manages most Spring, Hibernate, Jackson, logging, test, and JDBC dependency versions.
+- The checked-in Maven wrapper bootstrap is **3.3.4** and uses Maven **3.10.2**. A global Maven installation is optional.
 - MySQL is required for application startup and the existing context test. Compose pins MySQL **8.0.36**.
 - Docker with Compose is optional. The supplied full-stack Compose configuration also needs a separate frontend checkout.
 - Keep both bundled JARs available: `mbi-data/src/main/resources/libs/openedge.jar` and `mbi-cube/src/main/resources/JbcParser-1.0.jar`. Their current `system` dependency configuration has runtime packaging problems described below.
@@ -35,7 +35,7 @@ The MySQL **metadata database** is distinct from an external **reporting databas
 On macOS, select the baseline JDK before building:
 
 ```bash
-export JAVA_HOME=$(/usr/libexec/java_home -v 17)
+export JAVA_HOME=$(/usr/libexec/java_home -v 25)
 export PATH="$JAVA_HOME/bin:$PATH"
 java -version
 bash mvnw -version
@@ -92,7 +92,7 @@ Reporting connection passwords are encrypted at rest using AES-256-GCM. Supply a
 
 ## Build, test, and run locally
 
-From the repository root with JDK 17, run the database-independent checks:
+From the repository root with JDK 25, run the database-independent checks:
 
 ```bash
 bash mvnw test
@@ -104,7 +104,7 @@ The database-backed context and security integration tests are opt-in and skippe
 bash scripts/test-integration.sh
 ```
 
-That script creates a disposable MySQL 8.0.36 container, selects a temporary localhost port, generates test keys, runs `verify` with the `test` profile and `MBI_INTEGRATION_TEST=true`, then removes only its own container and anonymous data volume. It tests real Liquibase migrations, JPA mappings, service transactions, and the HTTP security/controller stack through MockMvc. It does not use your existing MySQL server or development volume. JDK 17, Docker, and OpenSSL are prerequisites.
+That script creates a disposable MySQL 8.0.36 container, selects a temporary localhost port, generates test keys, runs `verify` with the `test` profile and `MBI_INTEGRATION_TEST=true`, then removes only its own container and anonymous data volume. It tests real Liquibase migrations, JPA mappings, service transactions, and the HTTP security/controller stack through MockMvc. It does not use your existing MySQL server or development volume. JDK 25, Docker, and OpenSSL are prerequisites.
 
 Do not manually enable the integration flag against a development or production database: the suite writes fixtures and runs migrations. Application startup itself also runs migrations and the credential transition described above.
 
@@ -193,7 +193,7 @@ Persist both keys outside source control. Keep the signing key across restarts i
 docker compose up -d --wait mysqldb
 ```
 
-Run `MbiApplication` from the IDE with JDK 17 and these environment settings:
+Run `MbiApplication` from the IDE with JDK 25 and these environment settings:
 
 - `SPRING_PROFILES_ACTIVE=dev`
 - `SPRING_DATASOURCE_URL=jdbc:mysql://localhost:3307/biserver?allowPublicKeyRetrieval=true&sslMode=DISABLED`
@@ -215,7 +215,7 @@ docker compose logs -f back-end
 
 The backend listens at `http://localhost:5000` (override host port with `SPRING_LOCAL_PORT`), explicitly uses the `docker` profile, and connects to `mysqldb:3306`. Host access to MySQL defaults to **3307**. Legacy `.env` variables `MYSQLDB_USER`, `MYSQLDB_DOCKER_PORT`, and `SPRING_DOCKER_PORT` are no longer used; the local stack deliberately uses root for initial schema DDL and fixed container ports.
 
-MySQL's health check authenticates and selects the configured database before the backend starts. Compose's `--wait` verifies MySQL health and that the backend container is running; it is not an HTTP-readiness assertion for Spring. Check backend startup logs or an authenticated API request before relying on it. The backend image runs as a non-root OS user, using a Java 17 JRE and a separate Maven build stage. `.dockerignore` and explicit source copies exclude credentials, Git metadata, and host build outputs. BuildKit caches Maven downloads between builds.
+MySQL's health check authenticates and selects the configured database before the backend starts. Compose's `--wait` verifies MySQL health and that the backend container is running; it is not an HTTP-readiness assertion for Spring. Check backend startup logs or an authenticated API request before relying on it. The backend image runs as a non-root OS user, using a Java 25 JRE and a separate Maven build stage. `.dockerignore` and explicit source copies exclude credentials, Git metadata, and host build outputs. BuildKit caches Maven downloads between builds.
 
 The container uses Spring Boot's `PropertiesLauncher` to load the bundled OpenEdge and Bestcode JARs from `/app/lib`. This fixes their classpath for this image; the underlying `systemPath` Maven dependencies and ordinary `java -jar` packaging still need the proposed repository-level fix. No source reload is configured in this image workflow: rerun `docker compose up -d --build back-end` after code changes.
 
@@ -273,7 +273,7 @@ An exceeded limit returns an error body with `error` and a stable `code`, withou
 
 Try narrower filters or fewer dimensions before increasing a limit. These are logical resource budgets, not an exact JVM heap quota or a hard interrupt of arbitrary driver/native code. JDBC connection establishment, HTTP request parsing, and driver-specific network buffering need deployment/server limits as well. Read-only database accounts remain required. Real JDBC/reporting regression tests cover MySQL; other vendor drivers still need integration validation before deployment.
 
-Verification includes real MySQL filter execution and cube rendering, literal injection-shaped data, date/decimal WHERE+HAVING bindings, saved-filter round trips, exact row boundaries, explicit allocation/output failures, concurrency permit release, monotonic deadlines, and cancellation/cleanup of a blocked JDBC statement. Final Java 17 verification passed **85 checks** (7 cube, 52 data, 26 web; no failures or errors), and the Docker backend image built successfully. Java, Spring Boot, and all dependency versions remain unchanged. Run `bash scripts/test-integration.sh` with JDK 17 and Docker; it creates and removes a disposable database and does not use the existing development database.
+Verification includes real MySQL filter execution and cube rendering, literal injection-shaped data, date/decimal WHERE+HAVING bindings, saved-filter round trips, exact row boundaries, explicit allocation/output failures, concurrency permit release, monotonic deadlines, and cancellation/cleanup of a blocked JDBC statement. Final Java 17 verification passed **85 checks** (7 cube, 52 data, 26 web; no failures or errors), and the Docker backend image built successfully. That reporting batch preceded the toolchain upgrade described below. Run `bash scripts/test-integration.sh` with JDK 25 and Docker; it creates and removes a disposable database and does not use the existing development database.
 
 ## Delivered security fixes (2026-12-09)
 
@@ -285,7 +285,7 @@ Verification includes real MySQL filter execution and cube rendering, literal in
 
 Compatibility changes are intentional: denied access returns 403, authentication failures return 401, credentials are no longer returned, user creation requires a password, and SQL/connection authoring is administrator-only. Foreign or invisible IDs return 403 rather than revealing record existence. The unused `userEmail` header is no longer required for user creation; identity always comes from authentication.
 
-The security suite covers access isolation, user/group grants, permission escalation, JWT signature/expiry/account state, CORS, credential serialization/encryption, JDBC resources, explicit password creation, legacy-secret migration, bootstrap idempotence, and analysis/permission rollback. Final verification: **55 checks passed** in `bash scripts/test-integration.sh` (37 data-module checks and 18 web-module checks, including 12 database-backed checks). The default `bash mvnw test` passed **43 database-independent checks** and skipped the 12 opt-in database checks. The Docker configuration validates with the required keys, and the rebuilt Java 17 container passed an isolated live HTTP/JDBC smoke test: bootstrap login, rejection of the old default password, anonymous 401, authenticated health UP, blocked debug access, secret-free connection creation, encrypted storage, metadata retrieval, and rejection of an unapproved reporting host. All disposable test containers/volumes were removed; the pre-existing development database was not used by these tests. No Java, Spring, or dependency versions were changed. The local `.env` file is preserved on disk but removed from tracking and ignored; only `.env.example` belongs in source control. Historic credentials in Git history need operator rotation; repository configuration changes cannot revoke them.
+The security suite covers access isolation, user/group grants, permission escalation, JWT signature/expiry/account state, CORS, credential serialization/encryption, JDBC resources, explicit password creation, legacy-secret migration, bootstrap idempotence, and analysis/permission rollback. Final verification: **55 checks passed** in `bash scripts/test-integration.sh` (37 data-module checks and 18 web-module checks, including 12 database-backed checks). The default `bash mvnw test` passed **43 database-independent checks** and skipped the 12 opt-in database checks. The Docker configuration validates with the required keys, and the rebuilt Java 17 container passed an isolated live HTTP/JDBC smoke test: bootstrap login, rejection of the old default password, anonymous 401, authenticated health UP, blocked debug access, secret-free connection creation, encrypted storage, metadata retrieval, and rejection of an unapproved reporting host. All disposable test containers/volumes were removed; the pre-existing development database was not used by these tests. That security batch preceded the toolchain upgrade described below. The local `.env` file is preserved on disk but removed from tracking and ignored; only `.env.example` belongs in source control. Historic credentials in Git history need operator rotation; repository configuration changes cannot revoke them.
 
 ## Initial validation before security fixes (2026-12-09)
 
@@ -338,37 +338,18 @@ This section records the original findings. Several security/correctness items h
 19. **Build meaningful regression coverage before refactoring.** Add isolated tests for JWT failure/expiry/disabled users, company/permission enforcement, secret-free serialization, MySQL enum value 0, filter quoting/macros and date boundaries, decimal rounding/totals, cube outputs, and transactional rollback. Use disposable MySQL integration tests for Liquibase and JPA validation, and packaged-JAR tests for vendor class loading. Capture representative existing frontend request/response contracts before changing endpoints.
 20. **Add repeatable quality checks.** CI should run the pinned JDK/wrapper build, unit/integration tests, formatting, static analysis (for example SpotBugs), dependency/secret scanning, and container checks. None of those dedicated lint/security gates is currently configured in the POMs. Introduce tools with a reviewed baseline rather than mixing a repository-wide formatting rewrite into behavioral fixes.
 
-## Upgrade assessment (checked 2026-12-09)
+## Modernized toolchain (2026-12-10)
 
-Updating this project is worthwhile, but “latest of every artifact” is not a compatible dependency strategy. Use a supported Spring Boot BOM, update independent libraries deliberately, and test each database/serialization boundary. No version changes have been applied or validated by an upgraded build in this review.
+The build now targets **Java 25 LTS**, **Spring Boot 4.2.0**, and **Maven 3.10.2**. Docker uses the same Java/Maven versions and a non-root Temurin 25 runtime. Java 25 is the current LTS baseline; Java 27 is a newer feature release. Boot 4.2 supports both, but this project chooses the LTS lifecycle. See [Boot requirements](https://docs.spring.io/spring-boot/system-requirements.html) and the [migration guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide).
 
-### Java and Spring
+Boot's BOM owns the compatible Spring, Security, Hibernate, Jackson, Validator, Liquibase, JDBC and test stack. Outdated Jackson/Validator/MySQL pins, redundant JUnit/Mockito dependencies, and the unused `javax.validation` API were removed. Independent dependencies use MapStruct **1.6.3** (stable, not 1.7 beta), Lombok **1.18.48**, JJWT **0.13.0**, Commons Lang **3.22.0**, Gson **2.15.0**, POI **6.0.0**, and Oracle **ojdbc17 23.26.4.0.0**. Lombok processing is explicit in every module; MapStruct API and processor versions share one property. Mockito runs as a startup Java agent for compatibility with modern JDK instrumentation restrictions.
 
-- **Java 17 → Java 25 LTS** is the preferred long-lived target to evaluate. Java 27 is the latest feature release shown by Oracle; latest feature release and latest LTS are different choices. Java 21 can serve as an intermediate step. Newer JDKs offer runtime/GC improvements and virtual threads for blocking I/O, but cube CPU/memory costs and database connection limits remain. Benchmark throughput, latency, memory, and GC before claiming a performance gain. Virtual threads require explicit configuration and load testing; an upgrade alone does not enable them. See [Oracle Java releases](https://www.oracle.com/java/technologies/java-se-glance.html) and [Java downloads/LTS](https://www.oracle.com/java/technologies/downloads/).
-- **Spring Boot 3.2.5 → 4.2.x** is the current target family to evaluate; official 4.2.0 release notes are published. First establish a green baseline, migrate through the latest 3.5.x as directed by the Boot 4 migration guide, then address 4.0 and subsequent minor migration notes. Benefits include maintained dependencies/security fixes, framework improvements, observability, and startup improvements. The primary project risks are Jackson 3 package/API changes, Hibernate/JPA behavior and SQL generation, Security configuration API changes, modular starter/test changes, and Liquibase compatibility. This project already uses Jakarta persistence/servlet APIs, so it is not a fresh Boot 2-to-3 migration. Sources: [Boot 4 migration guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide), [Boot 4.2 release notes](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.2-Release-Notes), [Jackson 3 migration](https://spring.io/blog/2025/10/07/introducing-jackson-3-support-in-spring/).
-- Upgrade the Maven wrapper **3.8.4 → 3.10.2** (current stable per Apache), refresh wrapper checksums, and align the Docker build toolchain. Maven 4 remains a preview on the checked download page and is not the proposed baseline. See [Apache Maven downloads](https://maven.apache.org/download.cgi).
+HTTP JSON now uses Jackson 3 (`tools.jackson`), retaining Jackson annotations and Boot's `spring.jackson.use-jackson2-defaults=true` for request/response compatibility. JJWT uses its Gson adapter and current signing/parser APIs, preserving HS256 signatures and 24-hour expiry without introducing Jackson 2 databind. Security provider construction, Boot auto-configuration imports and modular MVC/Liquibase/security test starters were migrated. Hibernate's stricter validation exposed a String/boolean mismatch in `BIGraphAlertPK.isMark`; its type now matches the entity. No database schema migration was needed for that Java mapping correction.
 
-### Dependency inventory and disposition
+Benefits include maintained framework releases, accumulated dependency fixes, current JDK support, and a consistent build/runtime toolchain. Performance gains have not been benchmarked; virtual threads remain an explicit future decision. The MySQL server image stays **8.0.36** so this application migration does not also change database storage compatibility.
 
-- **Spring starters, Spring Security, Hibernate ORM, Jackson core/databind/modules, Liquibase, Actuator/Micrometer, logging, JUnit, Mockito, and Maven lifecycle plugins:** upgrade as the selected Boot parent/BOM set. Do not independently force their newest major versions. Remove the explicit Jackson annotations **2.13.3** and Hibernate Validator **8.0.0.Final** pins in model after checking the managed equivalents. The final current web archive already resolves 2.15.4/8.0.1.Final respectively, demonstrating differing module/application resolution. Jackson 3 requires reviewing imports and direct `ObjectMapper` construction, including JJWT integration. Hibernate Validator's standalone latest is **9.2.0.Final**, but use the Boot-compatible version; [Hibernate release information](https://hibernate.org/validator/releases/).
-- **Lombok:** currently inherited from Boot; the published changelog lists **1.18.48** with Java 27 support. Ensure explicit annotation processing is configured in every module using Lombok when moving to a modern JDK; data already declares processor paths, model/cube/web do not. Keep `lombok-mapstruct-binding` **0.2.0** until its compatibility is tested, rather than inventing a newer version. [Lombok changelog](https://projectlombok.org/changelog).
-- **MapStruct 1.6.0.Beta1 → 1.6.3**, latest stable on its reference page. Update the API and processor together, inspect generated mapping changes, and verify Lombok interoperability. [MapStruct reference guide](https://mapstruct.org/documentation/reference-guide/).
-- **JJWT 0.11.5 → 0.13.0**, latest on the official release page. Keep API/impl/Jackson modules aligned; make implementation and serializer runtime dependencies where appropriate. Adapt parser/builder calls and test signatures, key decoding, expiry, invalid tokens, and chosen Jackson compatibility. [JJWT releases](https://github.com/jwtk/jjwt/releases).
-- **Commons Lang 3.14.0 → 3.22.0**, shown by the current project page; prefer the Boot-managed version if supplied by the selected BOM. Test utility behavior used in SQL/filter paths. [Commons Lang](https://commons.apache.org/proper/commons-lang/).
-- **Gson 2.10.1 → 2.15.0**, latest on the official release page. It is still imported by legacy BI classes. Consolidate on Jackson only after checking actual usages and preserving JSON contracts. [Gson releases](https://github.com/google/gson/releases).
-- **Apache POI 5.2.5 → 6.0.0**, latest stable listed by Apache. Excel HSSF rendering actively uses it; review API changes and compare exported workbook styles, formulas, totals, and memory use. POI is not an unused dependency. [POI downloads](https://poi.apache.org/download.html).
-- **MySQL Connector/J 8.3.0 → 26.10.0**, current recommended series on the vendor page. Prefer a compatible Boot-managed driver and verify the actual MySQL server version, TLS/authentication, timezone handling, metadata queries, and streaming behavior. Driver upgrades and database-server upgrades are separate operations. [Connector/J guide](https://dev.mysql.com/doc/connector-j/en/), [release notes](https://dev.mysql.com/doc/relnotes/connector-j/en/).
-- **SQL Server JDBC:** currently Boot-managed, resolved as **12.4.2.jre11**; the vendor release page lists **13.6.0**. Select the JRE-compatible artifact and test TLS defaults, certificates, result types, and metadata queries against deployed servers. [Microsoft JDBC releases](https://learn.microsoft.com/en-us/sql/connect/jdbc/release-notes-for-the-jdbc-driver?view=sql-server-ver16).
-- **Oracle JDBC ojdbc10 19.22.0.0:** evaluate the current **26ai (23.26.4.0)** driver family and appropriate JDK artifact using Oracle's compatibility matrix. This is not an automatic coordinate/version substitution; deployed Oracle server support determines the choice. [Oracle JDBC downloads](https://www.oracle.com/database/technologies/appdev/jdbc-downloads.html).
-- **javax.validation:validation-api 2.0.1.Final:** remove if the source usage audit remains empty, rather than upgrading the obsolete namespace. The current application already contains Jakarta Validation as well; use Boot's Jakarta validation starter.
-- **OpenEdge `1.0` and Bestcode mathparser `1.0`:** these are local Maven labels, not reliable vendor release identifiers. Latest versions and JDK certification cannot be established from these POMs. Identify artifact provenance/vendor support and licensing, fix packaging, and run compatibility tests; replace only with regression coverage.
-- **MySQL container 8.0.36 and Maven/OpenJDK Docker image:** choose maintained vendor-supported tags/digests after testing backup/restore, migrations, collation/SQL-mode behavior, and the selected JDK. Do not combine a destructive database major upgrade with application dependency modernization.
+The bundled OpenEdge and Bestcode JARs remain unchanged: their local `1.0` Maven labels do not identify available vendor releases or license entitlement. The math parser has a Java 25 regression check; actual OpenEdge, Oracle and SQL Server connectivity still requires representative vendor servers and credentials. Docker retains the PropertiesLauncher vendor-classpath bridge described above. Verify those databases before deploying their reporting connections.
 
-### Suggested implementation order
+Run `bash scripts/test-integration.sh` with Java 25 and Docker for the full suite, including disposable MySQL migrations, authorization, rollback, reporting limits and typed SQL bindings. The script never uses the development database. Additional upgrade checks cover the bundled formula parser and POI workbook output. Build the deployable image with `docker build -t mbi:local .`.
 
-1. Establish isolated tests and a working packaged runtime; fix vendor dependencies and connection-type/pool lifecycle defects.
-2. Close authorization/secret exposure/default-password issues and make configuration reproducible.
-3. Make writes transactional, validate inputs, stabilize HTTP/error contracts, and capture cube/SQL behavior in tests.
-4. Normalize dependency ownership and BOM management; upgrade independent libraries in small batches and scan the resolved dependency graph for vulnerabilities.
-5. Move through the documented Boot migration path and evaluate Java 25 LTS with compatible processors/drivers. Verify migrations and frontend contracts on disposable databases.
-6. Remove proven-unused code and optimize measured query/cube bottlenecks. Compare representative outputs and performance after each change.
+Upgrade verification passed **87 tests** (9 cube, 52 data, 26 web), with no failures, errors or skips. The Maven 3.10.2/Java 25 Docker build passed; an isolated packaged-container smoke test passed anonymous 401, bootstrap sign-in, JWT authentication, and health UP. Disposable containers, volumes and network were removed. The resolved graph contains Jackson 3 databind without Jackson 2 databind.
