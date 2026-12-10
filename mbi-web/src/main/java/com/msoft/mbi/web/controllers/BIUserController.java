@@ -5,6 +5,13 @@ import com.msoft.mbi.data.api.dtos.user.BIUserDTO;
 import com.msoft.mbi.data.api.dtos.user.BIUserSummary;
 import com.msoft.mbi.data.services.BIUserService;
 import com.msoft.mbi.data.services.UserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -14,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Optional;
 
+@Tag(name = "Users", description = "User management operations")
 @RestController
 @RequestMapping("/api/v1/user")
 @RequiredArgsConstructor
@@ -24,7 +32,13 @@ public class BIUserController {
 
     @GetMapping("/email/")
     @ResponseStatus(HttpStatus.OK)
-    public ResponseEntity<BIUserDTO> getUserByMail(@RequestParam("email") String email) {
+    @Operation(summary = "Find user by email", description = "Retrieves a user by their email address")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "User found",
+                content = @Content(schema = @Schema(implementation = BIUserDTO.class))),
+        @ApiResponse(responseCode = "404", description = "User not found")
+    })
+    public ResponseEntity<BIUserDTO> getUserByMail(@Parameter(description = "User email", required = true) @RequestParam("email") String email) {
         BIUserDTO biUserDTO =  this.biUserService.findByEmail(email);
 
         if (biUserDTO != null) {
@@ -43,7 +57,13 @@ public class BIUserController {
 
     @GetMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
-    public ResponseEntity<BIUserDTO> getUserById(@PathVariable("id") Integer id) {
+    @Operation(summary = "Find user by ID", description = "Retrieves a user by their ID")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "User found",
+                content = @Content(schema = @Schema(implementation = BIUserDTO.class))),
+        @ApiResponse(responseCode = "404", description = "User not found")
+    })
+    public ResponseEntity<BIUserDTO> getUserById(@Parameter(description = "User ID", required = true) @PathVariable("id") Integer id) {
         BIUserDTO biUserDTO =  this.biUserService.findById(id);
 
         if (biUserDTO != null) {
@@ -55,6 +75,9 @@ public class BIUserController {
 
     @GetMapping("/all")
     @ResponseStatus(HttpStatus.OK)
+    @Operation(summary = "List all users", description = "Retrieves a paginated list of users for the current company")
+    @ApiResponse(responseCode = "200", description = "Paginated user list",
+            content = @Content(schema = @Schema(implementation = PageResult.class)))
     public ResponseEntity<PageResult<BIUserDTO>> getUserList(Pageable pageable) {
         PageResult<BIUserDTO> biUserDTO =  this.biUserService.findAll(pageable);
         return ResponseEntity.ok(biUserDTO);
@@ -62,13 +85,25 @@ public class BIUserController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Create user", description = "Creates a new user")
+    @ApiResponses({
+        @ApiResponse(responseCode = "201", description = "User created",
+                content = @Content(schema = @Schema(implementation = BIUserDTO.class))),
+        @ApiResponse(responseCode = "400", description = "Invalid input")
+    })
     public ResponseEntity<BIUserDTO> create(@RequestBody BIUserDTO userDTO){
         return ResponseEntity.ok(biUserService.save(userDTO));
     }
 
     @PutMapping({"/{id}"})
     @ResponseStatus(HttpStatus.OK)
-    public ResponseEntity<BIUserDTO> update(@PathVariable Integer id, @RequestBody BIUserDTO userDTO){
+    @Operation(summary = "Update user", description = "Updates an existing user")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "User updated",
+                content = @Content(schema = @Schema(implementation = BIUserDTO.class))),
+        @ApiResponse(responseCode = "404", description = "User not found")
+    })
+    public ResponseEntity<BIUserDTO> update(@Parameter(description = "User ID", required = true) @PathVariable Integer id, @RequestBody BIUserDTO userDTO){
         BIUserDTO responseDto = biUserService.update(id, userDTO);
         if (responseDto != null) {
             return ResponseEntity.ok(responseDto);
@@ -79,7 +114,13 @@ public class BIUserController {
 
     @PatchMapping({"/{id}"})
     @ResponseStatus(HttpStatus.OK)
-    public ResponseEntity<BIUserDTO> patch(@PathVariable Integer id, @RequestBody BIUserDTO userDTO){
+    @Operation(summary = "Patch user", description = "Partially updates an existing user")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "User patched",
+                content = @Content(schema = @Schema(implementation = BIUserDTO.class))),
+        @ApiResponse(responseCode = "404", description = "User not found")
+    })
+    public ResponseEntity<BIUserDTO> patch(@Parameter(description = "User ID", required = true) @PathVariable Integer id, @RequestBody BIUserDTO userDTO){
         BIUserDTO responseDto = biUserService.patch(id, userDTO);
         if (responseDto != null) {
             return ResponseEntity.ok(responseDto);
@@ -89,7 +130,12 @@ public class BIUserController {
 
     @DeleteMapping({"/{id}"})
     @ResponseStatus(HttpStatus.OK)
-    public void  delete(@PathVariable Integer id) {
+    @Operation(summary = "Delete user", description = "Deletes a user by ID")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "User deleted"),
+        @ApiResponse(responseCode = "404", description = "User not found")
+    })
+    public void  delete(@Parameter(description = "User ID", required = true) @PathVariable Integer id) {
         biUserService.deleteById(id);
     }
 

@@ -5,6 +5,13 @@ import com.msoft.mbi.data.api.data.inputs.AnalysisInput;
 import com.msoft.mbi.data.api.dtos.indicators.IndicatorDTO;
 import com.msoft.mbi.data.services.AnalysisService;
 import com.msoft.mbi.data.services.BIIndService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -12,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 
 
 
+@Tag(name = "Analysis", description = "BI analysis (indicator definition) management operations")
 @RestController
 @RequestMapping("/api/v1/analysis")
 @RequiredArgsConstructor
@@ -23,6 +31,12 @@ public class AnalysisController {
 
     @PostMapping("/new")
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Create analysis", description = "Creates a new BI analysis (indicator definition)")
+    @ApiResponses({
+        @ApiResponse(responseCode = "201", description = "Analysis created",
+                content = @Content(schema = @Schema(implementation = IndicatorDTO.class))),
+        @ApiResponse(responseCode = "400", description = "Invalid input")
+    })
     public ResponseEntity<IndicatorDTO> createAnalysis(@RequestBody AnalysisInput analysisInput) {
         IndicatorDTO result = analysisService.createAnalysis(analysisInput, analysisInput.getConnectionId());
         return ResponseEntity.ok(result);
@@ -30,7 +44,13 @@ public class AnalysisController {
 
     @PutMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
-    public ResponseEntity<IndicatorDTO> editAnalysis(@PathVariable Integer id, @RequestBody AnalysisInput analysisInput) {
+    @Operation(summary = "Edit analysis", description = "Updates an existing BI analysis")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Analysis updated",
+                content = @Content(schema = @Schema(implementation = IndicatorDTO.class))),
+        @ApiResponse(responseCode = "404", description = "Analysis not found")
+    })
+    public ResponseEntity<IndicatorDTO> editAnalysis(@Parameter(description = "Analysis ID", required = true) @PathVariable Integer id, @RequestBody AnalysisInput analysisInput) {
         IndicatorDTO biIndEntity = this.analysisService.updateAnalysis(analysisInput, id);
 
         if (biIndEntity != null) {
@@ -41,7 +61,13 @@ public class AnalysisController {
 
     @GetMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
-    public ResponseEntity<IndicatorDTO> getAnalysis(@PathVariable Integer id) {
+    @Operation(summary = "Find analysis by ID", description = "Retrieves a BI analysis by its ID")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Analysis found",
+                content = @Content(schema = @Schema(implementation = IndicatorDTO.class))),
+        @ApiResponse(responseCode = "404", description = "Analysis not found")
+    })
+    public ResponseEntity<IndicatorDTO> getAnalysis(@Parameter(description = "Analysis ID", required = true) @PathVariable Integer id) {
         IndicatorDTO biIndEntity = this.indService.getBIIndLogicDTO(id);
 
         if (biIndEntity != null) {
@@ -52,7 +78,13 @@ public class AnalysisController {
 
     @GetMapping("/{id}/table")
     @ResponseStatus(HttpStatus.OK)
-    public ResponseEntity<ObjectNode> getJsonTable(@PathVariable Integer id) {
+    @Operation(summary = "Get analysis table as JSON", description = "Executes the analysis query and returns the result table as JSON")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Analysis table JSON",
+                content = @Content(schema = @Schema(implementation = ObjectNode.class))),
+        @ApiResponse(responseCode = "404", description = "Analysis not found")
+    })
+    public ResponseEntity<ObjectNode> getJsonTable(@Parameter(description = "Analysis ID", required = true) @PathVariable Integer id) {
         IndicatorDTO dto = this.indService.getBIIndLogicDTO(id);
 
         ObjectNode table = this.analysisService.getTableAsJson(dto);
@@ -65,7 +97,14 @@ public class AnalysisController {
 
     @PostMapping("/{id}/table")
     @ResponseStatus(HttpStatus.OK)
-    public ResponseEntity<ObjectNode> getJsonTableFromInd(@PathVariable Integer id, @RequestBody(required = false) IndicatorDTO dto) {
+    @Operation(summary = "Get analysis table as JSON from DTO", description = "Executes an analysis table query from a provided IndicatorDTO")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Analysis table JSON",
+                content = @Content(schema = @Schema(implementation = ObjectNode.class))),
+        @ApiResponse(responseCode = "404", description = "Analysis not found")
+    })
+    public ResponseEntity<ObjectNode> getJsonTableFromInd(@Parameter(description = "Analysis ID", required = true) @PathVariable Integer id,
+                                                          @RequestBody(required = false) IndicatorDTO dto) {
         if (dto != null) {
             access.requireAdmin();
             access.requireIndicator(id, true);
