@@ -75,7 +75,7 @@ class AccessPolicyTest {
     @Test void sharedGroupCannotBeEditedByOneCompanyAdministrator() {
         user.getBiUserGroupByUserGroup().setRoleCode("ADMIN");
         BIUserGroupEntity group = BIUserGroupEntity.builder().biCompanies(List.of(user.getBiCompany(), BICompanyEntity.builder().id(99).build())).build();
-        when(groups.findById(2L)).thenReturn(Optional.of(group));
+        when(groups.findById(2)).thenReturn(Optional.of(group));
         assertThrows(AccessDeniedException.class, () -> access.requireEditableGroup(2));
     }
 }

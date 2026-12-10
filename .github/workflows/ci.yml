@@ -26,8 +26,11 @@ jobs:
       - name: Compile
         run: bash mvnw -B -ntp -DskipTests compile
 
-      - name: SpotBugs static analysis (optional)
-        run: bash mvnw -B -ntp spotbugs:check || echo "SpotBugs plugin not available in this environment"
+      - name: SpotBugs static analysis
+        run: bash mvnw -B -ntp com.github.spotbugs:spotbugs-maven-plugin:4.9.2:check
+
+      - name: Spotless formatting check
+        run: bash mvnw -B -ntp com.diffplug.spotless:spotless-maven-plugin:2.43.0:check
 
       - name: Unit tests (no database)
         run: bash mvnw -B -ntp test
@@ -57,7 +60,7 @@ jobs:
           org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom \
           -DincludeTestScope=false -DoutputFormat=json -DoutputName=bom
 
-      - name: Run Trivy dependency scan
+      - name: Run Trivy dependency scan (HIGH/CRITICAL)
         uses: aquasecurity/trivy-action@master
         with:
           input: target/bom.json
@@ -67,11 +70,22 @@ jobs:
           exit-code: '1'
           severity: HIGH,CRITICAL
 
-      - name: Upload Trivy scan results
+      - name: Run Trivy source secret scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: fs
+          scan: secret
+          format: sarif
+          output: trivy-secrets.sarif
+          exit-code: '1'
+
+      - name: Upload scan results to CodeQL
         uses: github/codeql-action/upload-sarif@v3
         if: always()
         with:
-          sarif_file: trivy-results.sarif
+          sarif_file: |
+            trivy-results.sarif
+            trivy-secrets.sarif
 
   codeql-security:
     runs-on: ubuntu-latest

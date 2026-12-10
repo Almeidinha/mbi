@@ -1,12 +1,16 @@
 package com.msoft.mbi.data.services.impl;
 
+import com.msoft.mbi.data.api.dtos.BIAreaDTO;
+import com.msoft.mbi.data.api.dtos.PageResult;
 import com.msoft.mbi.data.repositories.BIAreaRepository;
 import com.msoft.mbi.data.services.BIAreaService;
 import com.msoft.mbi.model.BIAreaEntity;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @org.springframework.transaction.annotation.Transactional
@@ -19,6 +23,16 @@ public class BIAreaServiceImpl implements BIAreaService {
     @Override
     public List<BIAreaEntity> findAll() {
         return this.areaRepository.findByCompanyIdOrderByDescriptionDesc(access.companyId());
+    }
+
+    @Override
+    public PageResult<BIAreaDTO> findAll(Pageable pageable) {
+        return PageResult.from(
+                this.areaRepository.findByCompanyId(access.companyId(), pageable)
+                        .map(area -> new BIAreaDTO(area.getId(),
+                                area.getVersion() == null ? null : area.getVersion().intValue(),
+                                area.getCompanyId(),
+                                area.getDescription())));
     }
 
     @Override

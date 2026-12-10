@@ -1,10 +1,11 @@
 package com.msoft.mbi.web.controllers;
 
+import com.msoft.mbi.data.api.dtos.BIAreaDTO;
+import com.msoft.mbi.data.api.dtos.BITenantDTO;
 import com.msoft.mbi.data.api.dtos.PageResult;
 import com.msoft.mbi.data.api.dtos.indicators.BIIndInfoDTO;
 import com.msoft.mbi.data.api.dtos.user.*;
 import com.msoft.mbi.data.services.CatalogService;
-import com.msoft.mbi.model.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -50,16 +51,16 @@ public class CatalogController {
     @Operation(summary = "List areas (paginated)", description = "Retrieves a paginated list of areas from the catalog")
     @ApiResponse(responseCode = "200", description = "Paginated area list",
             content = @Content(schema = @Schema(implementation = PageResult.class)))
-    public PageResult<BIAreaEntity> areas(@Parameter(description = "Page number (0-based)", example = "0") @RequestParam(defaultValue = "0") int page,
-                                          @Parameter(description = "Page size", example = "25") @RequestParam(defaultValue = "25") int size) {
+    public PageResult<BIAreaDTO> areas(@Parameter(description = "Page number (0-based)", example = "0") @RequestParam(defaultValue = "0") int page,
+                                       @Parameter(description = "Page size", example = "25") @RequestParam(defaultValue = "25") int size) {
         return catalogs.areas(page, size);
     }
     @GetMapping("/connection/page")
     @Operation(summary = "List connections (paginated)", description = "Retrieves a paginated list of connections from the catalog")
     @ApiResponse(responseCode = "200", description = "Paginated connection list",
             content = @Content(schema = @Schema(implementation = PageResult.class)))
-    public PageResult<BITenantEntity> connections(@Parameter(description = "Page number (0-based)", example = "0") @RequestParam(defaultValue = "0") int page,
-                                                  @Parameter(description = "Page size", example = "25") @RequestParam(defaultValue = "25") int size) {
+    public PageResult<BITenantDTO> connections(@Parameter(description = "Page number (0-based)", example = "0") @RequestParam(defaultValue = "0") int page,
+                                               @Parameter(description = "Page size", example = "25") @RequestParam(defaultValue = "25") int size) {
         return catalogs.connections(page, size);
     }
 }

@@ -7,7 +7,7 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 
 @Repository
-public interface BIUserGroupRepository extends JpaRepository<BIUserGroupEntity, Long> {
+public interface BIUserGroupRepository extends JpaRepository<BIUserGroupEntity, Integer> {
 
 
     //@Query("SELECT bug FROM BIUserGroupEntity bug JOIN bug.biCompanies c WHERE c.id = :companiId")

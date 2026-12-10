@@ -1,8 +1,11 @@
 package com.msoft.mbi.data.services;
 
+import com.msoft.mbi.data.api.dtos.BIAreaDTO;
+import com.msoft.mbi.data.api.dtos.BITenantDTO;
 import com.msoft.mbi.data.api.dtos.PageResult;
 import com.msoft.mbi.data.api.dtos.indicators.BIIndInfoDTO;
 import com.msoft.mbi.data.api.dtos.user.*;
+import com.msoft.mbi.data.api.mapper.BITenantMapper;
 import com.msoft.mbi.data.api.mapper.indicators.BIIndInfoMapper;
 import com.msoft.mbi.data.api.mapper.user.*;
 import com.msoft.mbi.data.repositories.*;
@@ -26,6 +29,7 @@ public class CatalogService {
     private final BIIndInfoMapper indicatorMapper;
     private final BIUserMapper userMapper;
     private final BIUserGroupMapper groupMapper;
+    private final BITenantMapper tenantMapper;
 
     private static Pageable page(int page, int size) {
         if (page < 0 || size < 1 || size > 100 || (long) page * size > Integer.MAX_VALUE)
@@ -47,13 +51,15 @@ public class CatalogService {
         Pageable request = page(page, size);
         return PageResult.from(groups.findDistinctByBiCompanies_Id(access.companyId(), request).map(groupMapper::biUserGroupEntityToDTO));
     }
-    public PageResult<BIAreaEntity> areas(int page, int size) {
+    public PageResult<BIAreaDTO> areas(int page, int size) {
         Pageable request = page(page, size);
-        return PageResult.from(areas.findByCompanyId(access.companyId(), request));
+        return PageResult.from(areas.findByCompanyId(access.companyId(), request)
+                .map(area -> new BIAreaDTO(area.getId(), area.getVersion() == null ? null : area.getVersion().intValue(), area.getCompanyId(), area.getDescription())));
     }
-    public PageResult<BITenantEntity> connections(int page, int size) {
+    public PageResult<BITenantDTO> connections(int page, int size) {
         Pageable request = page(page, size);
         access.requireAdmin();
-        return PageResult.from(connections.findByCompanyId(access.companyId(), request));
+        return PageResult.from(connections.findByCompanyId(access.companyId(), request)
+                .map(tenantMapper::biEntityToDTO));
     }
 }

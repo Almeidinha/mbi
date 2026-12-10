@@ -69,7 +69,7 @@ public class AccessPolicy {
 
     public BIUserGroupEntity requireGroup(Integer id) {
         if (id == null) throw denied();
-        BIUserGroupEntity group = groups.findById(id.longValue()).orElseThrow(AccessPolicy::denied);
+        BIUserGroupEntity group = groups.findById(id).orElseThrow(AccessPolicy::denied);
         int company = companyId();
         if (group.getBiCompanies() == null || group.getBiCompanies().stream()
                 .noneMatch(candidate -> Objects.equals(candidate.getId(), company))) throw denied();

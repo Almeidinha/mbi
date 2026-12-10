@@ -31,7 +31,6 @@ public class BIUserController {
     private final UserService userService;
 
     @GetMapping("/email/")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Find user by email", description = "Retrieves a user by their email address")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "User found",
@@ -49,7 +48,7 @@ public class BIUserController {
     }
 
     @GetMapping("/summary/email")
-    @ResponseStatus(HttpStatus.OK)
+    @Operation(summary = "Get user summary by email", description = "Retrieves a user summary by email address")
     public ResponseEntity<BIUserSummary> getUserSummaryByMail(@RequestParam("email") String email) {
         Optional<BIUserSummary> biUserSummary =  this.userService.findUserSummaryByEmail(email);
         return biUserSummary.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).build());
