@@ -4,7 +4,11 @@ import com.msoft.mbi.model.BIUserIndEntity;
 
 import java.util.List;
 
-public interface BIUserIndService extends CrudService<BIUserIndEntity, Integer> {
+public interface BIUserIndService {
+
+    BIUserIndEntity save(BIUserIndEntity entity);
+
+    void delete(BIUserIndEntity entity);
 
     void saveAll(Iterable<BIUserIndEntity> userIndEntities);
 

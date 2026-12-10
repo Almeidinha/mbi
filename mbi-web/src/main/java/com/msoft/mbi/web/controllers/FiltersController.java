@@ -42,27 +42,13 @@ public class FiltersController {
 
     @PostMapping(value = "/build", produces = "application/json;charset=UTF-8", consumes = "application/json;charset=UTF-8")
     @ResponseStatus(HttpStatus.OK)
-    public ResponseEntity<FiltersDTO> updateFilters(@RequestBody FilterBuilderInput filterBuilderInput) {
-        try {
-            FiltersDTO filters = this.filtersService.buildFilters(filterBuilderInput);
-            return ResponseEntity.ok(filters);
-        } catch (BIException exception) {
-            log.error("Error while building Filter: " + exception.getMessage());
-            return null;
-        }
+    public ResponseEntity<FiltersDTO> updateFilters(@RequestBody FilterBuilderInput filterBuilderInput) throws BIException {
+        return ResponseEntity.ok(this.filtersService.buildFilters(filterBuilderInput));
     }
 
     @PostMapping(value = "/remove", produces = "application/json;charset=UTF-8", consumes = "application/json;charset=UTF-8")
     @ResponseStatus(HttpStatus.OK)
     public ResponseEntity<FiltersDTO> removeFilter(@RequestBody FilterBuilderInput input) {
-        try {
-            FiltersDTO filters = this.filtersService.removeFilter(input);
-            return ResponseEntity.ok(filters);
-        } catch (org.springframework.security.access.AccessDeniedException exception) {
-            throw exception;
-        } catch (Exception exception) {
-            log.error("Error while building Filter: " + exception.getMessage());
-            return null;
-        }
+        return ResponseEntity.ok(this.filtersService.removeFilter(input));
     }
 }

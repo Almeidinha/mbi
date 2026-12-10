@@ -11,12 +11,10 @@ import com.msoft.mbi.data.api.dtos.indicators.IndicatorDTO;
 import com.msoft.mbi.data.api.mapper.indicators.IndicatorMapper;
 import com.msoft.mbi.data.api.mapper.indicators.entities.BIAnalysisFieldToFieldDTOMapper;
 import com.msoft.mbi.data.api.mapper.indicators.entities.BIIndToIndicatorDTOMapper;
-import com.msoft.mbi.data.connection.ConnectionManager;
 import com.msoft.mbi.data.services.*;
 import com.msoft.mbi.model.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -31,6 +29,7 @@ public class AnalysisServiceImpl implements AnalysisService {
     private final BIUserIndService userIndService;
     private final BIUserGroupIndService userGroupIndService;
     private final BIIndService indService;
+    private final ObjectMapper objectMapper;
 
     private final com.msoft.mbi.data.query.ReportExecutor reportExecutor;
     private final BITenantService tenantService;
@@ -44,6 +43,7 @@ public class AnalysisServiceImpl implements AnalysisService {
     @org.springframework.transaction.annotation.Transactional
     public IndicatorDTO createAnalysis(AnalysisInput analysisInput, String tenantId) {
         access.requireAdmin();
+        validateInput(analysisInput);
         if (analysisInput.getId() != null) throw new IllegalArgumentException("New analyses must not specify an id");
         access.requireConnection(UUID.fromString(tenantId));
         areaService.findById(analysisInput.getBiAreaByArea().getId());
@@ -73,6 +73,7 @@ public class AnalysisServiceImpl implements AnalysisService {
     @org.springframework.transaction.annotation.Transactional
     public IndicatorDTO updateAnalysis(AnalysisInput analysisInput, int id) {
         access.requireIndicator(id, true);
+        validateInput(analysisInput);
         BIIndEntity biIndEntity = this.indService.findById(id);
 
         int currentUserId = this.userService.getCurrentUserId();
@@ -97,7 +98,6 @@ public class AnalysisServiceImpl implements AnalysisService {
         access.requireConnection(dto.getTenantId());
 
         com.msoft.mbi.data.query.ReportInputValidator.validate(dto);
-        ObjectMapper objectMapper = new ObjectMapper();
 
         try {
 
@@ -126,31 +126,27 @@ public class AnalysisServiceImpl implements AnalysisService {
         }
     }
 
+    private static void validateInput(AnalysisInput input) {
+        if (input == null) throw new IllegalArgumentException("Analysis input is required");
+        if (input.getFields() != null && input.getFields().size() > 128)
+            throw new com.msoft.mbi.cube.limits.ReportLimitException("REPORT_FIELD_LIMIT");
+        com.msoft.mbi.data.query.ReportInputValidator.validateFields(input.getFields());
+        if (input.getPermissions() != null) {
+            if (input.getPermissions().size() > 1000) throw new IllegalArgumentException("Too many permissions");
+            for (var permission : input.getPermissions())
+                if (permission == null || permission.getType() == null || permission.getLevel() == null)
+                    throw new IllegalArgumentException("Invalid permission");
+        }
+    }
+
     private void savePermissions(BIIndEntity biIndEntity, AnalysisInput analysisInput) {
-        List<BIUserGroupIndEntity> userGroupIndEntities =  getUserGroupPermissions(analysisInput);
+        List<BIUserGroupIndEntity> userGroupIndEntities =  buildUserGroupPermissions(analysisInput);
         this.userGroupIndService.saveAll(userGroupIndEntities);
         biIndEntity.setBiUserGroupIndicators(userGroupIndEntities);
 
-        List<BIUserIndEntity> userIndEntities =  getUserPermissions(analysisInput);
+        List<BIUserIndEntity> userIndEntities =  buildUserPermissions(analysisInput);
         this.userIndService.saveAll(userIndEntities);
         biIndEntity.setBiUserIndicators(userIndEntities);
-    }
-
-    private List<BIUserGroupIndEntity> getUserGroupPermissions(AnalysisInput analysisInput) {
-        List<BIUserGroupIndEntity> result = new ArrayList<>();
-
-        if (Optional.of(analysisInput.getPermissions()).get().stream().anyMatch(permissions -> permissions.getType().equals(PermissionType.GROUP))) {
-            result =  this.buildUserGroupPermissions(analysisInput);
-        }
-        return result;
-    }
-
-    private List<BIUserIndEntity> getUserPermissions(AnalysisInput analysisInput) {
-        List<BIUserIndEntity> result = new ArrayList<>();
-        if (Optional.of(analysisInput.getPermissions()).get().stream().anyMatch(permissions -> permissions.getType().equals(PermissionType.USER))) {
-            result =  this.buildUserPermissions(analysisInput);
-        }
-        return result;
     }
 
     List<BIUserGroupIndEntity> buildUserGroupPermissions(AnalysisInput analysisInput) {
@@ -188,7 +184,6 @@ public class AnalysisServiceImpl implements AnalysisService {
                 .sqlText(analysisInput.getBiFromClause().getSqlText()).build();
         BIWhereClauseEntity biWhereClause = BIWhereClauseEntity.builder()
                 .sqlText(analysisInput.getBiWhereClause().getSqlText()).build();
-
 
         return BIIndEntity.builder()
                 .companyIdByCompany(BICompanyEntity.builder().id(companyId).build())

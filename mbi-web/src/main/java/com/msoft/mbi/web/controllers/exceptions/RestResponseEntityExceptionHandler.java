@@ -17,6 +17,11 @@ public class RestResponseEntityExceptionHandler extends ResponseEntityExceptionH
     public ResponseEntity<Object> handleAccessDeniedException(Exception ex, WebRequest request) {
         return new ResponseEntity<Object>("Access denied", new HttpHeaders(), HttpStatus.FORBIDDEN);
     }
+    @ExceptionHandler(com.msoft.mbi.data.api.data.exception.BIException.class)
+    public ResponseEntity<Object> handleInvalidFilter(com.msoft.mbi.data.api.data.exception.BIException exception) {
+        return ResponseEntity.badRequest().body(java.util.Map.of("error", "Invalid request"));
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Object> handleInvalidInput(IllegalArgumentException exception) {
         return ResponseEntity.badRequest().body(java.util.Map.of("error", "Invalid request"));

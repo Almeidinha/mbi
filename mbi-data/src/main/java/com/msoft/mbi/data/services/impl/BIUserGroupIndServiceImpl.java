@@ -6,8 +6,6 @@ import com.msoft.mbi.model.BIUserGroupIndEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-
 @Service
 @RequiredArgsConstructor
 public class BIUserGroupIndServiceImpl implements BIUserGroupIndService {
@@ -15,33 +13,8 @@ public class BIUserGroupIndServiceImpl implements BIUserGroupIndService {
     private final BIUserGroupIndRepository uerGroupIndRepository;
 
     @Override
-    public List<BIUserGroupIndEntity> findAll() {
-        return null;
-    }
-
-    @Override
-    public BIUserGroupIndEntity findById(Integer integer) {
-        return null;
-    }
-
-    @Override
     public BIUserGroupIndEntity save(BIUserGroupIndEntity object) {
         return this.uerGroupIndRepository.save(object);
-    }
-
-    @Override
-    public BIUserGroupIndEntity update(Integer integer, BIUserGroupIndEntity object) {
-        return null;
-    }
-
-    @Override
-    public void delete(BIUserGroupIndEntity object) {
-
-    }
-
-    @Override
-    public void deleteById(Integer integer) {
-
     }
 
     @Override

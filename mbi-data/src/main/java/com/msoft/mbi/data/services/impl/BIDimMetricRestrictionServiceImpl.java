@@ -19,25 +19,10 @@ public class BIDimMetricRestrictionServiceImpl implements BIDimMetricRestriction
     private final com.msoft.mbi.data.security.AccessPolicy access;
 
     @Override
-    public List<BIDimMetricRestrictionEntity> findAll() {
-        return repository.findAll();
-    }
-
-    @Override
-    public BIDimMetricRestrictionEntity findById(Integer integer) {
-        return null;
-    }
-
-    @Override
     public BIDimMetricRestrictionEntity save(BIDimMetricRestrictionEntity metricRestriction) {
         access.requireAdmin();
         access.requireIndicator(metricRestriction.getIndicatorId(), true);
         return this.repository.save(metricRestriction);
-    }
-
-    @Override
-    public BIDimMetricRestrictionEntity update(Integer integer, BIDimMetricRestrictionEntity object) {
-        return null;
     }
 
     @Override
@@ -48,16 +33,10 @@ public class BIDimMetricRestrictionServiceImpl implements BIDimMetricRestriction
     }
 
     @Override
-    public void deleteById(Integer integer) {
-        this.repository.deleteById(integer);
-    }
-
-    @Override
     public List<MetricDimensionRestrictionEntityDTO> findAllByIndicatorId(Integer indicatorId) {
         access.requireIndicator(indicatorId, false);
         return this.repository.findAllByIndicatorId(indicatorId);
     }
-
 
     @Override
     public List<BIDimMetricRestrictionEntity> saveAll(List<BIDimMetricRestrictionEntity> restrictionEntities) {

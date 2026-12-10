@@ -1,12 +1,11 @@
 package com.msoft.mbi.data.services;
 
-
 import com.msoft.mbi.data.api.dtos.restrictions.MetricDimensionRestrictionEntityDTO;
 import com.msoft.mbi.model.BIDimMetricRestrictionEntity;
 
 import java.util.List;
 
-public interface BIDimMetricRestrictionService extends CrudService<BIDimMetricRestrictionEntity, Integer> {
+public interface BIDimMetricRestrictionService {
 
     List<MetricDimensionRestrictionEntityDTO> findAllByIndicatorId(Integer indicatorId);
 
@@ -21,5 +20,7 @@ public interface BIDimMetricRestrictionService extends CrudService<BIDimMetricRe
     void deleteByMetric(Integer indicatorId, Integer metricId);
 
     void deleteByDimension(Integer indicatorId, Integer metricId, Integer dimensionId);
+
+    void delete(BIDimMetricRestrictionEntity entity);
 
 }

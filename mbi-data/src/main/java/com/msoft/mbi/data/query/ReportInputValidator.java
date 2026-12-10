@@ -11,13 +11,21 @@ public final class ReportInputValidator {
     public static void validate(IndicatorDTO dto) {
         if (dto == null || dto.getFields() == null || dto.getFields().isEmpty() || dto.getFields().size() > 128)
             throw new ReportLimitException("REPORT_FIELD_LIMIT");
-        List<FieldDTO> fields = new ArrayList<>(dto.getFields());
+        validateForMapping(dto);
+    }
+
+    public static void validateForMapping(IndicatorDTO dto) {
+        if (dto == null) throw new IllegalArgumentException("Indicator input is required");
+        if (dto.getFields() != null && dto.getFields().size() > 128)
+            throw new ReportLimitException("REPORT_FIELD_LIMIT");
+        List<FieldDTO> fields = new ArrayList<>(dto.getFields() == null ? List.of() : dto.getFields());
         for (String clause : Arrays.asList(dto.getFromClause(),dto.getWhereClause(),dto.getFixedConditionClause(),
                 dto.getDimensionFilters(),dto.getMetricFilters(),dto.getMetricSqlFilters()))
             if (clause != null && clause.length() > 65_536) throw new ReportLimitException("REPORT_QUERY_LIMIT");
         if (dto.getColorAlerts() != null && dto.getColorAlerts().getColorAlertList() != null) {
             if (dto.getColorAlerts().getColorAlertList().size() > 128) throw new ReportLimitException("REPORT_FIELD_LIMIT");
             for (var alert : dto.getColorAlerts().getColorAlertList()) {
+                if (alert == null) throw new IllegalArgumentException("Null color alert");
                 if (alert.getFirstField() != null) fields.add(alert.getFirstField());
                 if (alert.getSecondField() != null) fields.add(alert.getSecondField());
             }
@@ -26,6 +34,7 @@ public final class ReportInputValidator {
             if (dto.getPartialTotalizations().getTotalizationList().size() > 128) throw new ReportLimitException("REPORT_FIELD_LIMIT");
             long cells = 0;
             for (var total : dto.getPartialTotalizations().getTotalizationList()) {
+                if (total == null) throw new IllegalArgumentException("Null partial totalization");
                 if (total.getField() != null) fields.add(total.getField());
                 if (total.getValues() != null) for (var row : total.getValues()) {
                     if (row == null) continue;
@@ -36,48 +45,106 @@ public final class ReportInputValidator {
                 }
             }
         }
-        if (dto.getFilters() != null) {
-            record Node(DimensionFilterDTO filter,int depth) { }
-            ArrayDeque<Node> nodes = new ArrayDeque<>();
-            if (dto.getFilters().getDimensionFilter() != null) nodes.add(new Node(dto.getFilters().getDimensionFilter(),0));
-            int count = 0;
-            while (!nodes.isEmpty()) {
-                Node node = nodes.remove();
-                if (++count > 500 || node.depth > 32) throw new ReportLimitException("REPORT_FILTER_LIMIT");
-                if (node.filter == null) throw new IllegalArgumentException("Null filter node");
-                if (node.filter.getCondition() != null && node.filter.getCondition().getField() != null) fields.add(node.filter.getCondition().getField());
-                if (node.filter.getMacroField() != null) fields.add(node.filter.getMacroField());
-                if (node.filter.getFilters() != null)
-                    for (var child : node.filter.getFilters()) nodes.add(new Node(child,node.depth + 1));
-            }
-            for (List<MetricFilterDTO> filters : Arrays.asList(dto.getFilters().getMetricFilters(),dto.getFilters().getMetricSqlFilter())) {
-                if (filters == null) continue;
-                if (filters.size() > 500) throw new ReportLimitException("REPORT_FILTER_LIMIT");
-                for (var filter : filters) if (filter != null && filter.getCondition() != null && filter.getCondition().getField() != null)
-                    fields.add(filter.getCondition().getField());
+        collectFilterFields(dto.getFilters(), fields);
+        validateFields(fields);
+    }
+
+    public static void validateFilters(FiltersDTO filters) {
+        List<FieldDTO> fields = new ArrayList<>();
+        collectFilterFields(filters, fields);
+        validateFields(fields);
+    }
+
+    public static void validateFilterInput(com.msoft.mbi.data.api.data.inputs.FilterBuilderInput input) {
+        if (input == null || input.getFilters() == null || input.getField() == null)
+            throw new IllegalArgumentException("Filters and field are required");
+        if (input.getLink() == null || input.getLink().isBlank() || input.getLink().length() > 256
+                || !input.getLink().matches("[0-9]+(-[0-9]+){0,32}"))
+            throw new IllegalArgumentException("A valid filter link is required");
+        validateFilters(input.getFilters());
+        validateFields(List.of(input.getField()));
+        for (String text : Arrays.asList(input.getValue(), input.getLink(), input.getConnector(), input.getOperator()))
+            validateText(text);
+    }
+
+    private static void collectFilterFields(FiltersDTO filters, List<FieldDTO> fields) {
+        if (filters == null) return;
+        record Node(DimensionFilterDTO filter, int depth) { }
+        ArrayDeque<Node> nodes = new ArrayDeque<>();
+        if (filters.getDimensionFilter() != null) nodes.add(new Node(filters.getDimensionFilter(), 0));
+        int count = 0;
+        while (!nodes.isEmpty()) {
+            Node node = nodes.remove();
+            if (++count > 500 || node.depth() > 32) throw new ReportLimitException("REPORT_FILTER_LIMIT");
+            if (node.filter() == null) throw new IllegalArgumentException("Null filter node");
+            validateCondition(node.filter().getCondition(), fields);
+            validateText(node.filter().getConnector());
+            validateText(node.filter().getMacroIncrement());
+            if (node.filter().getMacroField() != null) fields.add(node.filter().getMacroField());
+            if (node.filter().getFilters() != null) {
+                if (nodes.size() + count + node.filter().getFilters().size() > 500)
+                    throw new ReportLimitException("REPORT_FILTER_LIMIT");
+                for (var child : node.filter().getFilters()) nodes.add(new Node(child, node.depth() + 1));
             }
         }
-        java.util.IdentityHashMap<FieldDTO,Integer> depths = new java.util.IdentityHashMap<>();
-        fields.forEach(field -> depths.put(field,0));
-        Set<FieldDTO> seen = Collections.newSetFromMap(new IdentityHashMap<>());
-        for (int index = 0; index < fields.size(); index++) {
-            FieldDTO field = fields.get(index);
+        for (List<MetricFilterDTO> metrics : Arrays.asList(filters.getMetricFilters(), filters.getMetricSqlFilter())) {
+            if (metrics == null) continue;
+            if (metrics.size() > 500) throw new ReportLimitException("REPORT_FILTER_LIMIT");
+            for (var filter : metrics) {
+                if (filter == null) throw new IllegalArgumentException("Null metric filter");
+                validateCondition(filter.getCondition(), fields);
+            }
+        }
+    }
+
+    private static void validateCondition(ConditionDTO condition, List<FieldDTO> fields) {
+        if (condition == null) return;
+        if (condition.getField() != null) fields.add(condition.getField());
+        validateText(condition.getValue());
+        validateText(condition.getSqlValue());
+        if (condition.getParameterValues() != null) {
+            if (condition.getParameterValues().size() > 2000) throw new ReportLimitException("REPORT_PARAMETER_LIMIT");
+            condition.getParameterValues().forEach(ReportInputValidator::validateText);
+        }
+        if (condition.getValuesMap() != null) {
+            if (condition.getValuesMap().size() > 2000) throw new ReportLimitException("REPORT_PARAMETER_LIMIT");
+            for (Object value : condition.getValuesMap().values()) {
+                if (value instanceof String text) validateText(text);
+                else if (value != null && !(value instanceof Number) && !(value instanceof Boolean))
+                    throw new IllegalArgumentException("Filter values must be scalar");
+            }
+        }
+    }
+
+    private static void validateText(String text) {
+        if (text != null && text.length() > 16_384) throw new ReportLimitException("REPORT_VALUE_LIMIT");
+    }
+
+    /** Count expanded visits too: a small shared DAG can otherwise expand exponentially in MapStruct. */
+    public static void validateFields(List<FieldDTO> fields) {
+        if (fields == null) return;
+        if (fields.size() > 1024) throw new ReportLimitException("REPORT_FIELD_LIMIT");
+        record Node(FieldDTO field, int depth, boolean exit) { }
+        ArrayDeque<Node> nodes = new ArrayDeque<>();
+        for (FieldDTO field : fields) nodes.push(new Node(field, 0, false));
+        Set<FieldDTO> active = Collections.newSetFromMap(new IdentityHashMap<>());
+        int visits = 0;
+        while (!nodes.isEmpty()) {
+            Node node = nodes.pop();
+            FieldDTO field = node.field();
             if (field == null) throw new IllegalArgumentException("Null report field");
-            int depth = depths.getOrDefault(field,0);
-            if (depth > 32) throw new ReportLimitException("REPORT_FIELD_LIMIT");
-            if (!seen.add(field)) continue;
-            if (seen.size() > 1024) throw new ReportLimitException("REPORT_FIELD_LIMIT");
+            if (node.exit()) { active.remove(field); continue; }
+            if (!active.add(field)) throw new IllegalArgumentException("Cyclic field graph");
+            if (++visits > 2048 || node.depth() > 32) throw new ReportLimitException("REPORT_FIELD_LIMIT");
             if (field.getNumDecimalPositions() < 0 || field.getNumDecimalPositions() > 18)
                 throw new IllegalArgumentException("Decimal positions must be between 0 and 18");
-            for (String text : Arrays.asList(field.getName(),field.getTitle(),field.getNickname(),field.getTableNickname(),field.getDateMask()))
-                if (text != null && text.length() > 16_384) throw new ReportLimitException("REPORT_VALUE_LIMIT");
+            for (String text : Arrays.asList(field.getName(), field.getTitle(), field.getNickname(), field.getTableNickname(), field.getDateMask()))
+                validateText(text);
+            nodes.push(new Node(field, node.depth(), true));
             if (field.getDependentCalculatedFields() != null) {
-                if (fields.size() + field.getDependentCalculatedFields().size() > 2048) throw new ReportLimitException("REPORT_FIELD_LIMIT");
-                for (FieldDTO child : field.getDependentCalculatedFields()) {
-                    if (child == field) throw new IllegalArgumentException("Cyclic field graph");
-                    depths.putIfAbsent(child,depth + 1);
-                    fields.add(child);
-                }
+                if (field.getDependentCalculatedFields().size() > 128)
+                    throw new ReportLimitException("REPORT_FIELD_LIMIT");
+                for (FieldDTO child : field.getDependentCalculatedFields()) nodes.push(new Node(child, node.depth() + 1, false));
             }
         }
     }

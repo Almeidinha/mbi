@@ -20,12 +20,8 @@ FROM eclipse-temurin:25-jre-noble AS runtime
 WORKDIR /app
 RUN groupadd --system mbi && useradd --system --gid mbi --home-dir /app mbi
 COPY --from=build --chown=mbi:mbi /build/mbi-web/target/mbi-web-0.0.1-SNAPSHOT.jar /app/app.jar
-# Temporary bridge for the two project-local system dependencies. They are not
-# added to BOOT-INF/lib by Maven; PropertiesLauncher makes them loadable here.
-COPY --from=build --chown=mbi:mbi /build/mbi-data/src/main/resources/libs/openedge.jar /app/lib/openedge.jar
-COPY --from=build --chown=mbi:mbi /build/mbi-cube/src/main/resources/JbcParser-1.0.jar /app/lib/JbcParser-1.0.jar
 
 USER mbi
 ENV SPRING_PROFILES_ACTIVE=docker SERVER_PORT=5000
 EXPOSE 5000
-ENTRYPOINT ["java", "-Dloader.path=/app/lib", "-cp", "/app/app.jar", "org.springframework.boot.loader.launch.PropertiesLauncher"]
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]

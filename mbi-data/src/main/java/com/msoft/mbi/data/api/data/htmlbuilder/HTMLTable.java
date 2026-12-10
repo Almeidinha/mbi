@@ -15,14 +15,19 @@ import java.util.List;
 public class HTMLTable extends HTMLTableComponent {
 
     private int borderWidth;
+    @Builder.Default
     private String backGroundImage = "";
     private int callPadding;
     private int cellSpacing;
     private int cols;
+    @Builder.Default
     private String rules = "";
     private HTMLLine currentLine;
+    @Builder.Default
     private int currentLineIndex = -1;
-    private List<HTMLLine> lines;
+    @Builder.Default
+    private List<HTMLLine> lines = new ArrayList<>();
+    @Builder.Default
     private List<String> new_lines_index = new ArrayList<>();
 
     public HTMLTable() {

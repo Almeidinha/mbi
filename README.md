@@ -2,7 +2,7 @@
 
 MBI is a Java/Spring Boot backend for a business intelligence application. It stores BI definitions and access metadata in MySQL, connects to external business databases through JDBC, builds SQL from indicator definitions and filters, and processes results into tabular or multidimensional JSON for a separate frontend.
 
-This guide describes the current code. The security fixes below have been implemented without changing Java, Spring, or library versions. The original review backlog is retained as historical context; the delivered-fixes section identifies what changed and what remains.
+This guide describes the current Java 25/Spring Boot 4.2 backend, security fixes, reporting limits and cleanup. The original review backlog is retained as historical context; the delivered-fixes sections identify what changed and what remains.
 
 ## Project structure and request flow
 
@@ -30,7 +30,7 @@ The MySQL **metadata database** is distinct from an external **reporting databas
 - The checked-in Maven wrapper bootstrap is **3.3.4** and uses Maven **3.10.2**. A global Maven installation is optional.
 - MySQL is required for application startup and the existing context test. Compose pins MySQL **8.0.36**.
 - Docker with Compose is optional. The supplied full-stack Compose configuration also needs a separate frontend checkout.
-- Keep both bundled JARs available: `mbi-data/src/main/resources/libs/openedge.jar` and `mbi-cube/src/main/resources/JbcParser-1.0.jar`. Their current `system` dependency configuration has runtime packaging problems described below.
+- Keep both bundled JARs available: `mbi-data/src/main/resources/libs/openedge.jar` and `mbi-cube/src/main/resources/JbcParser-1.0.jar`. They remain local licensed `system` dependencies; the web module explicitly packages both in `BOOT-INF/lib`.
 
 On macOS, select the baseline JDK before building:
 
@@ -51,7 +51,7 @@ Use `bash mvnw` on Unix because the checked-in script may not be executable. On 
 - `prod`: metadata database at `localhost:3306/biserver`; HTTP port **5000**.
 - `docker`: metadata database at `mysqldb:3306/biserver`; HTTP port **5000**.
 
-Select the Spring profile at **runtime** using `SPRING_PROFILES_ACTIVE` or `--spring.profiles.active=...`. The Maven `dev`, `prod`, and `docker` profiles only set `activatedProperties`; nothing in the checked-in configuration consumes it. Consequently, `-Pprod` alone does not select the production Spring profile.
+Select the Spring profile at **runtime** using `SPRING_PROFILES_ACTIVE` or `--spring.profiles.active=...`. The ineffective Maven `dev`, `prod`, and `docker` profiles have been removed; use the runtime Spring profile, not `-Pprod`.
 
 Override committed defaults through environment variables, for example:
 
@@ -117,7 +117,7 @@ java -jar mbi-web/target/mbi-web-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev
 
 Skipping tests is a packaging check, not evidence that the API works. For production-style configuration, supply deployment credentials and use `--spring.profiles.active=prod`. The `.jar` extension is required. The default URL is `http://localhost:8081` in dev or `http://localhost:5000` in prod/docker.
 
-The current executable archive has a known vendor-library classpath issue, so successful packaging does not establish that cube calculations or OpenEdge connections can execute.
+The executable archive includes both vendor libraries as runtime dependencies. `java -jar` and Docker use the same self-contained archive.
 
 ## Use the HTTP API
 
@@ -161,7 +161,7 @@ For analysis creation, consult `AnalysisInput`: it includes `connectionId`, `nam
 `DatabaseType` declares MySQL, SQL Server, Oracle, PostgreSQL, DB2, Informix, and OpenEdge. Driver availability is narrower than that list:
 
 - Maven includes MySQL, SQL Server, and Oracle JDBC dependencies.
-- OpenEdge is supplied as a local system JAR, which is not on the executable JAR's runtime classpath as currently packaged.
+- OpenEdge is supplied as a local system JAR and included in the executable JAR's runtime classpath.
 - PostgreSQL, DB2, and Informix drivers are not declared in the POMs. Their enum entries alone do not make those connections operational.
 - MySQL enum value **0** now resolves correctly for newly submitted and reloaded connections; the transient type is derived from the stored numeric value.
 
@@ -217,7 +217,7 @@ The backend listens at `http://localhost:5000` (override host port with `SPRING_
 
 MySQL's health check authenticates and selects the configured database before the backend starts. Compose's `--wait` verifies MySQL health and that the backend container is running; it is not an HTTP-readiness assertion for Spring. Check backend startup logs or an authenticated API request before relying on it. The backend image runs as a non-root OS user, using a Java 25 JRE and a separate Maven build stage. `.dockerignore` and explicit source copies exclude credentials, Git metadata, and host build outputs. BuildKit caches Maven downloads between builds.
 
-The container uses Spring Boot's `PropertiesLauncher` to load the bundled OpenEdge and Bestcode JARs from `/app/lib`. This fixes their classpath for this image; the underlying `systemPath` Maven dependencies and ordinary `java -jar` packaging still need the proposed repository-level fix. No source reload is configured in this image workflow: rerun `docker compose up -d --build back-end` after code changes.
+The container starts the executable archive with `java -jar /app/app.jar`; OpenEdge and Bestcode are included in `BOOT-INF/lib`. Local `systemPath` declarations remain until licensed artifacts can be published to an authorized repository. No source reload is configured in this image workflow: rerun `docker compose up -d --build back-end` after code changes.
 
 ### Optional frontend
 
@@ -348,8 +348,21 @@ HTTP JSON now uses Jackson 3 (`tools.jackson`), retaining Jackson annotations an
 
 Benefits include maintained framework releases, accumulated dependency fixes, current JDK support, and a consistent build/runtime toolchain. Performance gains have not been benchmarked; virtual threads remain an explicit future decision. The MySQL server image stays **8.0.36** so this application migration does not also change database storage compatibility.
 
-The bundled OpenEdge and Bestcode JARs remain unchanged: their local `1.0` Maven labels do not identify available vendor releases or license entitlement. The math parser has a Java 25 regression check; actual OpenEdge, Oracle and SQL Server connectivity still requires representative vendor servers and credentials. Docker retains the PropertiesLauncher vendor-classpath bridge described above. Verify those databases before deploying their reporting connections.
+The bundled OpenEdge and Bestcode JARs remain unchanged: their local `1.0` Maven labels do not identify available vendor releases or license entitlement. The math parser has a Java 25 regression check; actual OpenEdge, Oracle and SQL Server connectivity still requires representative vendor servers and credentials. The subsequent cleanup described below embeds both vendor JARs and removes Docker’s extra classpath bridge. Verify those databases before deploying their reporting connections.
 
 Run `bash scripts/test-integration.sh` with Java 25 and Docker for the full suite, including disposable MySQL migrations, authorization, rollback, reporting limits and typed SQL bindings. The script never uses the development database. Additional upgrade checks cover the bundled formula parser and POI workbook output. Build the deployable image with `docker build -t mbi:local .`.
 
 Upgrade verification passed **87 tests** (9 cube, 52 data, 26 web), with no failures, errors or skips. The Maven 3.10.2/Java 25 Docker build passed; an isolated packaged-container smoke test passed anonymous 401, bootstrap sign-in, JWT authentication, and health UP. Disposable containers, volumes and network were removed. The resolved graph contains Jackson 3 databind without Jackson 2 databind.
+
+## Review improvements and cleanup (2026-12-10)
+
+- **Early input protection:** field validation now rejects indirect cycles, excessive depth and excessive expanded mapping work (including shared DAGs). The same checks run before report/analysis mapping and filter construction/saving. Filter trees, parameter arrays, legacy values and text lengths are bounded. Analysis fields are capped at 128 and permission lists at 1,000 entries.
+- **Explicit filter failures:** malformed filter requests return the existing generic 400 error shape, and resource-limit failures retain their 413/code response. Build/remove failures no longer return null with HTTP 200. Successful payloads, including legacy `value`, remain compatible.
+- **Lower overhead:** analysis responses reuse Boot's configured thread-safe ObjectMapper; redundant permission scans were removed. Batch metadata routes open one reporting connection per request and close each metadata ResultSet. Table batches accept up to 128 nonblank names of at most 512 characters; larger/invalid requests return 400. Returned list/map shapes and ordering are preserved.
+- **Smaller runtime surface:** removed the denied TestController/TestService/TestRepository stack, unreferenced JdbcPage and DataSourceManager, the unused alternate authentication entry point, empty advice classes, unimplemented clause services, and unused broad CRUD/verification methods. Explicit security denials for debug/signup/unknown routes remain. Data REST was removed; repositories are no longer an alternate HTTP API. Spring Security/JWT/Commons dependencies now belong to data, devtools to web; cube has no production Spring/Security/JWT dependencies.
+- **Configuration and rendering:** removed ineffective Maven profiles and obsolete properties, corrected message bundle filenames, validated and quoted schema identifiers before DDL, aligned renderer/entity builder defaults, initialized the Excel palette lazily, and closed workbooks/output streams after export.
+- **Executable packaging:** the web module explicitly includes the existing local vendor JARs via Boot's `includeSystemScope`; duplicate JAR resources are excluded from data/cube archives. Docker uses ordinary `java -jar`, without `/app/lib` copies. This fixes distribution class loading without replacing or republishing proprietary artifacts. Maven system-scope warnings remain; a licensed repository migration is separate work.
+
+This pass preserves successful API behavior; invalid/oversized requests now fail explicitly. It does not remove persisted legacy entities or database tables merely because controllers do not reference them. Pagination, optimistic locking, broader JPA fetch-plan/OSIV changes, production workload benchmarks, dedicated dependency/static-analysis CI, and vendor-server integration remain separate improvements requiring additional contract or deployment validation. No performance percentage or absence of vulnerabilities is claimed.
+
+Cleanup verification: **101 tests passed** (9 cube, 62 data, 30 web; zero failures/errors/skips) using `bash scripts/test-integration.sh` on Java 25. The final Docker image built successfully and passed isolated anonymous-401, bootstrap-login, JWT and authenticated-health checks with its normal `java -jar` launcher. Archive inspection confirmed `mathparser-1.0.jar` and `openedgejdbc-1.0.jar` in `BOOT-INF/lib`; OpenEdge's driver main loaded and reported its version from the packaged image. This verifies class loading, not vendor-server connectivity. All disposable test containers/volumes/networks were removed; the existing development database was not used. `git diff --check` passed.

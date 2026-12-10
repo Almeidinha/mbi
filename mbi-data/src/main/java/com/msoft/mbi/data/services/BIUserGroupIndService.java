@@ -2,7 +2,9 @@ package com.msoft.mbi.data.services;
 
 import com.msoft.mbi.model.BIUserGroupIndEntity;
 
-public interface BIUserGroupIndService extends CrudService<BIUserGroupIndEntity, Integer> {
+public interface BIUserGroupIndService {
+
+    BIUserGroupIndEntity save(BIUserGroupIndEntity entity);
 
     void saveAll(Iterable<BIUserGroupIndEntity> userGroupIndicatorEntities);
 

@@ -149,7 +149,6 @@ public class PrinterExcel implements Printer {
         this.printColumn(this.excelStyle.get(cellProperty), formattedValue);
     }
 
-
     private void printColumn(HSSFCellStyle style, String formattedValue) {
         HSSFCell cell = this.currentLine.createCell(this.nextCellIndex);
         cell.setCellStyle(style);
@@ -248,9 +247,11 @@ public class PrinterExcel implements Printer {
                 this.sheet.autoSizeColumn(i);
             }
 
-            this.workbook.write(output);
-            this.output.close();
-            this.workbook = null;
+            try (HSSFWorkbook completedWorkbook = this.workbook; FileOutputStream completedOutput = this.output) {
+                completedWorkbook.write(completedOutput);
+            } finally {
+                this.workbook = null;
+            }
         } catch (IOException e) {
             throw new CubeMathParserException("Não foi possível finalizar a geração do arquivo excel.", e);
         }

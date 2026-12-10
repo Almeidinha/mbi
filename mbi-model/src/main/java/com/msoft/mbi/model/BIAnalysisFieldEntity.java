@@ -25,6 +25,7 @@ public class BIAnalysisFieldEntity implements Serializable {
     private static final long serialVersionUID = 1L;
 
     @EmbeddedId
+    @Builder.Default
     private BiAnalysisFieldId id = new BiAnalysisFieldId();
 
     @MapsId("indicatorId")

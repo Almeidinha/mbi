@@ -23,7 +23,6 @@ class UpgradeCompatibilityTest {
     }
 
     @Test void excelPrinterProducesAReadableWorkbookWithTitleAndData() throws Exception {
-        com.msoft.mbi.cube.multi.generation.ColorUtil.getCoresExcelHTML();
         Path file = directory.resolve("report.xls");
         try (var output = new FileOutputStream(file.toFile())) {
             var printer = new PrinterExcel(output, true, "Sales report");

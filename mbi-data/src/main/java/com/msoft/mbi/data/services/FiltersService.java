@@ -13,11 +13,8 @@ public interface FiltersService {
 
     void updateIndFilters(Integer id, FiltersDTO dto);
 
-
     FiltersDTO buildFilters(FilterBuilderInput filterBuilderInput) throws BIException;
 
     FiltersDTO removeFilter(FilterBuilderInput input);
-
-    FiltersDTO editFilter(FilterBuilderInput input);
 
 }

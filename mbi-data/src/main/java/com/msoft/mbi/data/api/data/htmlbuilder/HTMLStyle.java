@@ -11,23 +11,40 @@ import lombok.Setter;
 @AllArgsConstructor
 public class HTMLStyle implements Cloneable {
 
+    @Builder.Default
     private String borderColor = "";
+    @Builder.Default
     private String borderLeftColor = "";
+    @Builder.Default
     private String borderRightColor = "";
+    @Builder.Default
     private String borderTopColor = "";
+    @Builder.Default
     private String borderBottomColor = "";
+    @Builder.Default
     private String border = "";
+    @Builder.Default
     private String backgroundColor = "";
     private int fontSize;
+    @Builder.Default
     private String fontFamily = "";
+    @Builder.Default
     private String fontColor = "";
+    @Builder.Default
     private String fontWeight = "";
+    @Builder.Default
     private String fontStyle = "";
+    @Builder.Default
     private String textDecoration = "";
+    @Builder.Default
     private String additionalParameters = "";
+    @Builder.Default
     private String display = "";
+    @Builder.Default
     private String position = "";
+    @Builder.Default
     private String width = "";
+    @Builder.Default
     private String height = "";
     private int index;
     private int leftCoordinates;

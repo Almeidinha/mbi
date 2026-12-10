@@ -38,6 +38,7 @@ public class FiltersServiceImpl implements FiltersService {
     public FiltersDTO getFiltersDTO(Integer id) throws BIException {
 
         IndicatorDTO dto = this.indService.getBIIndLogicDTO(id);
+        com.msoft.mbi.data.query.ReportInputValidator.validateForMapping(dto);
         Indicator ind = this.indicatorMapper.dtoToIndicator(dto);
 
         return this.filtersMapper.filterToDTO(ind.getFilters());
@@ -48,6 +49,7 @@ public class FiltersServiceImpl implements FiltersService {
         if (dto != null) access.requireAdmin();
 
         dto = Optional.ofNullable(dto).orElseGet(() -> this.indService.getBIIndLogicDTO(id));
+        com.msoft.mbi.data.query.ReportInputValidator.validateForMapping(dto);
         Indicator ind = this.indicatorMapper.dtoToIndicator(dto);
 
         return this.filtersMapper.filterToDTO(ind.getFilters());
@@ -96,6 +98,7 @@ public class FiltersServiceImpl implements FiltersService {
     public void updateIndFilters(Integer id, FiltersDTO dto) {
         access.requireAdmin();
         access.requireIndicator(id, true);
+        com.msoft.mbi.data.query.ReportInputValidator.validateFilters(dto);
         Filters filters = this.filtersMapper.dtoToFilter(dto);
 
         if (filters != null) {
@@ -111,6 +114,10 @@ public class FiltersServiceImpl implements FiltersService {
 
     @Override
     public FiltersDTO buildFilters(FilterBuilderInput filterBuilderInput) throws BIException {
+        com.msoft.mbi.data.query.ReportInputValidator.validateFilterInput(filterBuilderInput);
+        if (filterBuilderInput.getValue() == null || filterBuilderInput.getOperator() == null || filterBuilderInput.getLink() == null
+                || filterBuilderInput.getField().getFieldType() == null || filterBuilderInput.getField().getDataType() == null)
+            throw new IllegalArgumentException("Filter value, operator, link and field type are required");
         FilterBuilder builder = new FilterBuilder();
 
         Filters filters = this.filtersMapper.dtoToFilter(filterBuilderInput.getFilters());
@@ -128,30 +135,16 @@ public class FiltersServiceImpl implements FiltersService {
 
     @Override
     public FiltersDTO removeFilter(FilterBuilderInput input) {
+        com.msoft.mbi.data.query.ReportInputValidator.validateFilterInput(input);
+        if (input.getLink().startsWith("3")) throw new IllegalArgumentException("Function filter removal is unsupported");
         FilterBuilder builder = new FilterBuilder();
-
         Filters filters = this.filtersMapper.dtoToFilter(input.getFilters());
         try {
-            // TODO Criar mapper pra esse cara e passar pra função
-            //FiltersFunction filtersFunction = input.getFiltersFunction();
             Field field = fieldMapper.dtoToField(input.getField());
-
             builder.removeFilterByLink(filters, null, field, input);
             return this.filtersMapper.filterToDTO(filters);
-        } catch (BIException e) {
-            log.error("Error while trying to remove a filter : " + e.getMessage());
+        } catch (BIException | IndexOutOfBoundsException exception) {
+            throw new IllegalArgumentException("Invalid filter", exception);
         }
-
-        return null;
     }
-
-    @Override
-    public FiltersDTO editFilter(FilterBuilderInput input) {
-        FilterBuilder builder = new FilterBuilder();
-        Filters filters = this.filtersMapper.dtoToFilter(input.getFilters());
-
-        return this.filtersMapper.filterToDTO(filters);
-    }
-
-
 }

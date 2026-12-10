@@ -297,7 +297,7 @@ public final class ColorUtil {
     
 
     public static short getCorExcel(String corHTML) {
-        return coresExcelHTML.get(corHTML.toLowerCase());
+        return getCoresExcelHTML().get(corHTML.toLowerCase());
     }
 
 }

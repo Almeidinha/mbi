@@ -14,6 +14,24 @@
     <description>mbi web module</description>
 
     <dependencies>
+        <!-- Local licensed artifacts: include explicitly so the executable JAR is self-contained. -->
+        <dependency>
+            <groupId>com.bestcode</groupId><artifactId>mathparser</artifactId><version>1.0</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/../mbi-cube/src/main/resources/JbcParser-1.0.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>com.ddtek.jdbc</groupId><artifactId>openedgejdbc</artifactId><version>1.0</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/../mbi-data/src/main/resources/libs/openedge.jar</systemPath>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-devtools</artifactId>
+            <scope>runtime</scope>
+            <optional>true</optional>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security-test</artifactId>
@@ -35,11 +53,6 @@
             <groupId>com.msoft</groupId>
             <artifactId>mbi-model</artifactId>
             <version>${project.version}</version>
-        </dependency>
-
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-rest</artifactId>
         </dependency>
 
         <dependency>
@@ -71,36 +84,13 @@
 
     </dependencies>
 
-    <profiles>
-        <profile>
-            <id>dev</id>
-            <properties>
-                <activatedProperties>dev</activatedProperties>
-            </properties>
-            <activation>
-                <activeByDefault>true</activeByDefault>
-            </activation>
-        </profile>
-        <profile>
-            <id>prod</id>
-            <properties>
-                <activatedProperties>prod</activatedProperties>
-            </properties>
-        </profile>
-        <profile>
-            <id>docker</id>
-            <properties>
-                <activatedProperties>docker</activatedProperties>
-            </properties>
-        </profile>
-    </profiles>
-
     <build>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
+                    <includeSystemScope>true</includeSystemScope>
                     <excludes>
                         <exclude>
                             <groupId>org.projectlombok</groupId>

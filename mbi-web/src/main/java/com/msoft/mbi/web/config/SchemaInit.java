@@ -2,8 +2,6 @@ package com.msoft.mbi.web.config;
 
 import liquibase.change.DatabaseChange;
 import liquibase.integration.spring.SpringLiquibase;
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,6 +40,9 @@ public class SchemaInit {
         @Autowired
         public SchemaInitBean(DataSource dataSource, @Value("${db.schema}") String schemaName) {
             this.dataSource = dataSource;
+            if (schemaName == null || !schemaName.matches("[A-Za-z0-9_]{1,64}")) {
+                throw new IllegalArgumentException("db.schema must be a MySQL identifier of 1 to 64 letters, digits or underscores");
+            }
             this.schemaName = schemaName;
         }
 
@@ -50,7 +51,7 @@ public class SchemaInit {
             try (Connection conn = dataSource.getConnection();
                  Statement statement = conn.createStatement()) {
                 log.info("Going to create DB schema '{}' if not exists.", schemaName);
-                statement.execute("create schema if not exists " + schemaName);
+                statement.execute("create schema if not exists `" + schemaName + "`");
             } catch (SQLException e) {
                 throw new RuntimeException("Failed to create schema '" + schemaName + "'", e);
             }

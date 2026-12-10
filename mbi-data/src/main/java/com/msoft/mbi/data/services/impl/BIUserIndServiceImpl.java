@@ -17,33 +17,13 @@ public class BIUserIndServiceImpl implements BIUserIndService {
     private final com.msoft.mbi.data.security.AccessPolicy access;
 
     @Override
-    public List<BIUserIndEntity> findAll() {
-        return this.userIndRepository.findAll();
-    }
-
-    @Override
-    public BIUserIndEntity findById(Integer id) {
-        return this.userIndRepository.findById(id).orElse(null);
-    }
-
-    @Override
     public BIUserIndEntity save(BIUserIndEntity object) {
         return this.userIndRepository.save(object);
     }
 
     @Override
-    public BIUserIndEntity update(Integer integer, BIUserIndEntity object) {
-        return null;
-    }
-
-    @Override
     public void delete(BIUserIndEntity entity) {
         this.userIndRepository.delete(entity);
-    }
-
-    @Override
-    public void deleteById(Integer id) {
-        this.userIndRepository.deleteById(id);
     }
 
     @Override
@@ -95,6 +75,5 @@ public class BIUserIndServiceImpl implements BIUserIndService {
     public List<BIUserIndEntity> findAllByIndicatorId(Integer indicatorId) {
         return this.userIndRepository.findAllByIndicatorId(indicatorId);
     }
-
 
 }

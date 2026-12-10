@@ -21,9 +21,10 @@ public class CellProperty implements Serializable {
     private String borderColor;
     private boolean bold;
     private boolean italic;
-    private boolean specificBorder = false;
+    private boolean specificBorder;
     private int width;
-    private String sFloat = null;
+    private String sFloat;
+    @Builder.Default
     private String dateMask = "";
     @Builder.Default
     private Map<String, String> extraAttributes = new HashMap<>();
@@ -56,8 +57,6 @@ public class CellProperty implements Serializable {
     public static final String BORDER_LEFT = "border-left";
     public static final String BORDER_RIGHT = "border-right";
     public static final String NONE = "none";
-
-
 
     public static final String[] CELL_PROPERTY_METRIC_VALUES = new String[]{CELL_PROPERTY_METRIC_VALUE_ONE, CELL_PROPERTY_METRIC_VALUE_TWO};
 

@@ -151,4 +151,25 @@ class ReportingIntegrationTest {
         String table = json.readTree(execute(report,200)).path("table").toString();
         assertTrue(table.contains("O'Brien")); assertTrue(table.contains("A AND B")); assertFalse(table.contains("DROP TABLE report_sales"));
     }
+    @Test void filterBuilderRejectsInvalidInputAndKeepsSuccessfulResponseShape() throws Exception {
+        http.perform(post("/api/v1/filters/build").contentType("application/json").content("{}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("Invalid request"));
+        var input = new com.msoft.mbi.data.api.data.inputs.FilterBuilderInput();
+        input.setFilters(new FiltersDTO());
+        input.setField(field(1, "name", "D", "S"));
+        input.setOperator("="); input.setValue("O'Brien"); input.setLink("0"); input.setConnector("AND");
+        http.perform(post("/api/v1/filters/build").contentType("application/json").content(json.writeValueAsBytes(input)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.dimensionFilter.condition.value").value("O'Brien"));
+    }
+
+    @Test void savingOversizedFiltersFailsBeforeChangingStoredFilters() throws Exception {
+        ConditionDTO condition = new ConditionDTO();
+        condition.setField(field(1, "name", "D", "S"));
+        condition.setParameterValues(Collections.nCopies(2001, "x"));
+        DimensionFilterDTO dimension = new DimensionFilterDTO(); dimension.setCondition(condition);
+        FiltersDTO filters = new FiltersDTO(); filters.setDimensionFilter(dimension);
+        http.perform(post("/api/v1/filters/9301/update").contentType("application/json").content(json.writeValueAsBytes(filters)))
+                .andExpect(status().isPayloadTooLarge()).andExpect(jsonPath("$.code").value("REPORT_PARAMETER_LIMIT"));
+        assertNull(jdbc.queryForObject("SELECT dimension_filter FROM bi_ind WHERE id=9301", Integer.class));
+    }
 }

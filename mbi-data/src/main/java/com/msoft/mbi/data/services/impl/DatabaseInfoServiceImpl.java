@@ -45,6 +45,57 @@ public class DatabaseInfoServiceImpl implements DatabaseInfoService {
                 null, tableName), this::getFKsFromResultSet);
     }
 
+    @Override
+    public List<Map<String, List<DatabaseColumn>>> getColumnsForTables(String tenantId, String[] tableNames) {
+        validateTableNames(tableNames);
+        if (tableNames.length == 0) return List.of();
+        return connectionManager.getNewConnection(tenantId).execute(
+                (org.springframework.jdbc.core.ConnectionCallback<List<Map<String, List<DatabaseColumn>>>>) connection -> {
+                    DatabaseMetaData metadata = connection.getMetaData();
+                    String catalog = connection.getCatalog();
+                    List<Map<String, List<DatabaseColumn>>> result = new ArrayList<>(tableNames.length);
+                    for (String name : tableNames) {
+                        try (ResultSet rows = metadata.getColumns(catalog, null, name, null)) {
+                            result.add(Collections.singletonMap(name, getColumnsFromResultSet(rows)));
+                        }
+                    }
+                    return result;
+                });
+    }
+
+    @Override
+    public List<DatabaseTable> getTableDetails(String tenantId, String[] tableNames) {
+        validateTableNames(tableNames);
+        if (tableNames.length == 0) return List.of();
+        return connectionManager.getNewConnection(tenantId).execute(
+                (org.springframework.jdbc.core.ConnectionCallback<List<DatabaseTable>>) connection -> {
+                    DatabaseMetaData metadata = connection.getMetaData();
+                    String catalog = connection.getCatalog();
+                    List<DatabaseTable> result = new ArrayList<>(tableNames.length);
+                    for (String name : tableNames) {
+                        DatabaseTable table = DatabaseTable.builder().tableName(name).build();
+                        try (ResultSet rows = metadata.getColumns(catalog, null, name, null)) {
+                            table.setColumns(getColumnsFromResultSet(rows));
+                        }
+                        try (ResultSet rows = metadata.getPrimaryKeys(catalog, null, name)) {
+                            table.setPrimaryKeys(getPKsFromResultSet(rows));
+                        }
+                        try (ResultSet rows = metadata.getImportedKeys(catalog, null, name)) {
+                            table.setForeignKeys(getFKsFromResultSet(rows));
+                        }
+                        result.add(table);
+                    }
+                    return result;
+                });
+    }
+
+    private static void validateTableNames(String[] names) {
+        if (names == null || names.length > 128) throw new IllegalArgumentException("At most 128 table names are allowed");
+        for (String name : names)
+            if (name == null || name.isBlank() || name.length() > 512)
+                throw new IllegalArgumentException("Invalid table name");
+    }
+
     private <T> List<T> withMetadata(String tenantId, MetadataQuery query, ResultReader<T> reader) {
         JdbcTemplate template = connectionManager.getNewConnection(tenantId);
         return template.execute((org.springframework.jdbc.core.ConnectionCallback<List<T>>) connection -> {
@@ -104,13 +155,12 @@ public class DatabaseInfoServiceImpl implements DatabaseInfoService {
                 .columnName(columnSet.getString("COLUMN_NAME"))
                 .originalDataType(columnSet.getString("TYPE_NAME"))
                 .columnSize(columnSet.getInt("COLUMN_SIZE"))
-                .isNullable(columnSet.getString("IS_NULLABLE").equals("YES"))
+                .isNullable("YES".equals(columnSet.getString("IS_NULLABLE")))
                 .build());
         }
 
         databaseColumns.sort(Comparator.comparing(DatabaseColumn::getColumnName));
         return databaseColumns;
     }
-
 
 }
