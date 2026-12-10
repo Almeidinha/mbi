@@ -107,7 +107,7 @@ public class MetricFilterInterpreter {
         }
         StringBuilder valor = new StringBuilder();
         while (strTok.countTokens() > 0) {
-            valor.append((String) strTok.nextElement());
+            valor.append((String) strTok.nextElement()).append(" ");
         }
         String str_codigoField;
         Field campo_aux;
@@ -130,16 +130,9 @@ public class MetricFilterInterpreter {
             campo_aux = indicator.getFieldByName(apelido, nome);
         }
 
-        while (valor.charAt(0) == '\'') {
-            valor = new StringBuilder(valor.substring(1));
-        }
-        while (valor.charAt(valor.length() - 1) == '\'') {
-            valor = new StringBuilder(valor.substring(0, valor.length() - 1));
-            if (valor.length() < 2)
-                break;
-        }
-        if (operador.contains("IN(") && valor.lastIndexOf(")") == valor.length() - 1) {
-            valor = new StringBuilder(valor.substring(0, valor.length() - 1));
+        valor = new StringBuilder(valor.toString().trim());
+        if (operador.contains("IN(") && valor.toString().endsWith(")")) {
+            valor.setLength(valor.length() - 1);
         }
         return FilterFactory.createMetricFilter(campo_aux, operador, valor.toString());
     }

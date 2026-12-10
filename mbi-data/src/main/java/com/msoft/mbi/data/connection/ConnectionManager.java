@@ -37,6 +37,12 @@ public class ConnectionManager {
             case INFORMIX -> "com.informix.jdbc.IfxDriver";
             case OPENEDGE -> "com.ddtek.jdbc.openedge.OpenEdgeDriver";
         });
+        if (connection.getDatabaseType() == com.msoft.mbi.model.support.DatabaseType.MYSQL) {
+            java.util.Properties properties = new java.util.Properties();
+            properties.setProperty("useCursorFetch","true");
+            properties.setProperty("useServerPrepStmts","true");
+            dataSource.setConnectionProperties(properties);
+        }
         dataSource.setUrl(connection.getUrl());
         dataSource.setUsername(connection.getUsername());
         dataSource.setPassword(connection.getPassword());

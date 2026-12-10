@@ -16,6 +16,7 @@ public class DimensionFilterDTO {
     private String connector;
     private ConditionDTO condition;
     private BIMacroDTO macro;
+    private String macroIncrement = "";
     private FieldDTO macroField;
     private boolean drillDown = false;
 

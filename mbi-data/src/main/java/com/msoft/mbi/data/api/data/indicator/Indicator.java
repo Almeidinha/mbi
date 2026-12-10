@@ -119,7 +119,10 @@ public class Indicator {
     private int tableType;
     private ValuesRepository sequeceValuesRepository;
     // private ArrayList<ValuesRepository> accumulatedValuesRepository; // TODO: CODE THIS WHEN IMPLEMENTIND ANALYSIS PERMISSIONS
-    private List<MetricDimensionRestriction> metricDimensionRestrictions;
+    private List<MetricDimensionRestriction> metricDimensionRestrictions = new ArrayList<>();
+    public void setMetricDimensionRestrictions(List<MetricDimensionRestriction> restrictions) {
+        this.metricDimensionRestrictions = restrictions == null ? new ArrayList<>() : restrictions;
+    }
     private ColorsAlert colorAlerts;
     private List<Field> dimensionColumn;
     private int panelIndex;
@@ -135,6 +138,8 @@ public class Indicator {
     private Map<Field, MetaDataField> biCubeMappedFields;
 
     private Cube cube;
+    private com.msoft.mbi.cube.limits.ReportBudget reportBudget = new com.msoft.mbi.cube.limits.ReportBudget(
+            com.msoft.mbi.cube.limits.ReportBudget.Limits.defaults());
     private TableGenerator cubeTable;
 
     private final ObjectMapper mapper;
@@ -142,6 +147,8 @@ public class Indicator {
     public static final int DEFAULT_TABLE = 1;
     public static final int MULTIDIMENSIONAL_TABLE = 2;
 
+    /** Legacy display helper only. Execute reports through ReportingQueryCompiler/BoundQuery. */
+    @Deprecated
     public String getSqlExpression(DatabaseType databaseType, boolean caseSensitive) throws BIException {
         this.setClauses();
 
@@ -250,6 +257,8 @@ public class Indicator {
 
         for (Field field : this.fields) {
             processFieldForClause(field, select, groupBy);
+            if (select.length() > 65_536 || groupBy.length() > 65_536)
+                throw new IllegalArgumentException("Reporting SQL is too large");
         }
 
         if (!groupBy.isEmpty()) {
@@ -354,6 +363,9 @@ public class Indicator {
                         }
                     }
                 }
+                if (replacement.length() > 65_536 - result.length() + (endIndex + endPattern.length() - startIndex))
+                    throw new IllegalArgumentException("Calculated SQL expression is too large");
+                reportBudget.check();
                 result.replace(startIndex, endIndex + endPattern.length(), replacement);
             } else {
                 return "O campo com código " + strCodeTempField + " é inexistente.";
@@ -406,21 +418,24 @@ public class Indicator {
             dimensionFilterClause = matcher.replaceFirst("");
 
             if (this.filters != null) {
-                DimensionFilterInterpreter filterInterpreter = new DimensionFilterInterpreter(dimensionFilterClause, this);
-                this.filters.setDimensionFilter(filterInterpreter.getFilter());
-                this.dimensionFilters = "AND " + this.filters.getDimensionFilter().toString().trim();
+                this.filters.setDimensionFilter(com.msoft.mbi.data.query.LegacyFilterParser.dimension(dimensionFilterClause,this));
+                this.dimensionFilters = dimensionFilterClause;
+
             }
         }
     }
 
     public void setMetricFilters(String metricFilterClause) throws BIException {
         if (StringUtils.isNotBlank(metricFilterClause)) {
-            MetricFilterInterpreter interpreter = new MetricFilterInterpreter(metricFilterClause, this);
-            this.filters.setMetricFilters(interpreter.getFilters());
-
-            this.addFilterIfPresent(interpreter.hasSequenceFilters(), interpreter.getFilterSequence());
-            this.addFilterIfPresent(interpreter.hasAccumulatedFilters(), interpreter.getFilterAccumulated());
-            this.metricFilters = this.filters.getMetricFilters().toString().trim();
+            if (metricFilterClause.contains("#$sequencia$!") || metricFilterClause.contains("#$Acum")) {
+                MetricFilterInterpreter interpreter = new MetricFilterInterpreter(metricFilterClause,this);
+                this.filters.setMetricFilters(interpreter.getFilters());
+                this.addFilterIfPresent(interpreter.hasSequenceFilters(),interpreter.getFilterSequence());
+                this.addFilterIfPresent(interpreter.hasAccumulatedFilters(),interpreter.getFilterAccumulated());
+            } else {
+                this.filters.setMetricFilters(com.msoft.mbi.data.query.LegacyFilterParser.metrics(metricFilterClause,this));
+            }
+            this.metricFilters = metricFilterClause;
         }
     }
 
@@ -435,15 +450,16 @@ public class Indicator {
 
     public void setMetricSqlFilters(String havingClause) throws BIException {
         if (havingClause != null && !havingClause.trim().isEmpty()) {
-            MetricFilterInterpreter interpreter = new MetricFilterInterpreter(havingClause, this);
-            filters.setMetricSqlFilter(interpreter.getFilters());
-            this.metricSqlFilters = this.filters.getMetricSqlFilter().toStringWithAggregation(false).trim();
+            filters.setMetricSqlFilter(com.msoft.mbi.data.query.LegacyFilterParser.metrics(havingClause,this));
+            this.metricSqlFilters = havingClause;
         }
     }
 
     public void startTableProcess() throws BIGeneralException {
         try {
             this.montaSaida(true);
+        } catch (com.msoft.mbi.cube.limits.ReportLimitException e) {
+            throw e;
         } catch (Exception e) {
             throw new BIGeneralException(e);
         }
@@ -462,12 +478,15 @@ public class Indicator {
 
         HtmlHelper.buildStringTitleAndDrillUp(out, montaSemLink, this.name);
 
+        reportBudget.check();
         this.cubeTable.process(new PrinterHTML(out, (!montaSemLink)));
+        reportBudget.outputText(out.toString());
         return out.toString();
 
     }
 
     public ObjectNode getJsonTable(boolean montaSemLink) {
+        reportBudget.outputText(name);
 
         ArrayNode drillUpTable = this.mapper.createArrayNode();
         if (!montaSemLink) {
@@ -480,7 +499,7 @@ public class Indicator {
 
         ObjectNode jsonTitle = this.buildJsonTitleAndDrillUp(montaSemLink, drillUpTable);
         ObjectNode objectNode = this.mapper.createObjectNode();
-        JsonPrinter jsonPrinter = new JsonPrinter(objectNode);
+        JsonPrinter jsonPrinter = new JsonPrinter(objectNode,reportBudget);
 
         long startTime = System.nanoTime();
 
@@ -633,6 +652,7 @@ public class Indicator {
             this.cube = Cube.factoryDefaultCube(createStandardMetaDataCube());
             this.cubeTable = new DefaultTableBuilder(this.cube);
         }
+        this.cube.setReportBudget(reportBudget);
         configureCubeListener();
     }
 

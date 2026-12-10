@@ -18,5 +18,6 @@ public class ConditionDTO {
     private FieldDTO field;
     private OperatorDTO operator;
     private String value;
+    private java.util.List<String> parameterValues;
     private String sqlValue;
 }

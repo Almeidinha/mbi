@@ -70,6 +70,7 @@ public abstract class TableGenerator {
     }
 
     protected void openLine() {
+        this.cube.getReportBudget().check();
         this.printer.openLine();
         this.currentLine++;
     }

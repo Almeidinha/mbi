@@ -33,6 +33,9 @@ import lombok.Getter;
 import lombok.Setter;
 
 public abstract class Cube extends Dimension {
+    @Getter @Setter
+    private com.msoft.mbi.cube.limits.ReportBudget reportBudget = new com.msoft.mbi.cube.limits.ReportBudget(
+            com.msoft.mbi.cube.limits.ReportBudget.Limits.defaults());
 
     @Getter
 	protected List<ColumnMetaData> columnsViewed = new ArrayList<>();
@@ -89,6 +92,7 @@ public abstract class Cube extends Dimension {
     }
 
 	public void addDimensionPool(Dimension dimension) {
+        reportBudget.dimension();
         this.dimensionsPool.add(dimension);
         if (dimension.getMetaData().isLast()) {
             Dimension.increaseTotalSize(dimension);
@@ -470,6 +474,7 @@ public abstract class Cube extends Dimension {
     }
 
     public void process(ResultSet set) throws SQLException {
+        reportBudget.check();
         this.cubeListener.start();
         DimensionMetaData metadataLine = this.hierarchyLine.get(0);
         Dimension dimensionLine;
@@ -479,6 +484,7 @@ public abstract class Cube extends Dimension {
         this.cubeListener.setHasData(false);
 
         while (set.next()) {
+            reportBudget.row();
             this.cubeListener.setHasData(true);
             dimensionLine = new DimensionLine(this, metadataLine);
             dimensionLine.process(set);
@@ -486,11 +492,13 @@ public abstract class Cube extends Dimension {
 
             count++;
             if (count % batchSize == 0 && (this.cubeListener.stopProcess())) {
-                break;
+                throw new com.msoft.mbi.cube.limits.ReportLimitException("REPORT_CANCELLED");
             }
         }
 
+        reportBudget.check();
         this.resumeData();
+        reportBudget.check();
         this.cubeListener.finish();
     }
 

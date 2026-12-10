@@ -28,6 +28,7 @@ public abstract class Condition {
     private Field field;
     private Operator operator;
     private String value;
+    private java.util.List<String> parameterValues;
     private String sqlValue;
 
     private Condition(Field field, Operator operator, String value, int valueCount) throws BIException {
@@ -42,6 +43,8 @@ public abstract class Condition {
 
     protected Condition(Condition condition) throws BIException {
         this(condition.getField(), condition.getOperator(), condition.getValue(), 0);
+        this.parameterValues = condition.getParameterValues() == null ? null : new ArrayList<>(condition.getParameterValues());
+        this.sqlValue = formatSqlValue();
     }
 
     protected Condition(Field field, Operator operator, String value) throws BIException {
@@ -53,9 +56,6 @@ public abstract class Condition {
     }
 
     private void init() throws BIException {
-        if (!this.value.isEmpty()) {
-            this.value = this.value.replace("'", "").replace(",", "; ");
-        }
         this.sqlValue = this.formatSqlValue();
     }
 
@@ -65,6 +65,7 @@ public abstract class Condition {
 
     public String toString(boolean isMetric, boolean isAggregation) {
         try {
+            this.sqlValue = formatSqlValue();
             String op = this.mapOperator(this.operator.getSymbol());
             StringBuilder result;
 
@@ -95,7 +96,7 @@ public abstract class Condition {
         if (op.contains("IN(")) {
             result.append(this.getDimensionValuesIN(this.sqlValue)).append(")");
         } else {
-            result.append(this.sqlValue);
+            result.append(op.equalsIgnoreCase("BETWEEN") ? this.sqlValue.replace(","," AND ") : this.sqlValue);
         }
 
         return result;
@@ -124,7 +125,7 @@ public abstract class Condition {
             if (op.contains("IN(")) {
                 result.append(this.getMetricValuesIN(this.sqlValue)).append(")");
             } else {
-                result.append(this.getMetricValuesIN(this.sqlValue));
+                result.append(op.equalsIgnoreCase("BETWEEN") ? this.getMetricValuesIN(this.sqlValue).replace(", "," AND ") : this.getMetricValuesIN(this.sqlValue));
             }
 
         }
@@ -172,23 +173,18 @@ public abstract class Condition {
     }
 
     public String formatSqlValue() throws BIException {
-        StringBuilder result = new StringBuilder(this.value);
-        if (!StringUtils.equalsIgnoreCase(result.toString(), "null") && this.field != null) {
-            List<String> values = BIUtil.stringToList(result.toString(), ";");
-            result.setLength(0);
-
-            for (String sValue : values) {
-                result.append("?").append(",");
-                this.valuesMap.put(++this.valueCount, sValue);
-            }
-            if (!values.isEmpty()) {
-                result.setLength(result.length() - 1);
-            }
-        }
+        this.valuesMap = new LinkedHashMap<>();
+        this.valueCount = 0;
+        if (parameterValues == null && (value == null || value.equalsIgnoreCase("null"))) return "null";
+        List<String> values = parameterValues != null ? parameterValues : com.msoft.mbi.data.query.FilterValues.parse(value);
+        for (String item : values) this.valuesMap.put(++this.valueCount,item);
+        StringBuilder result = new StringBuilder(String.join(",",Collections.nCopies(values.size(),"?")));
         return result.toString();
     }
 
     public String toStringWithCode(boolean metric) {
+        try { this.sqlValue = formatSqlValue(); }
+        catch (BIException exception) { throw new IllegalArgumentException("Invalid filter values",exception); }
         String op = this.mapOperator(this.operator.getSymbol());
         StringBuilder result = new StringBuilder();
 

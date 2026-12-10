@@ -25,6 +25,7 @@ public abstract class DimensionFilter implements Filter {
     private String connector;
     private Condition condition;
     private BIMacro macro;
+    private String macroIncrement = "";
     private Field macroField;
     private boolean drillDown = false;
 

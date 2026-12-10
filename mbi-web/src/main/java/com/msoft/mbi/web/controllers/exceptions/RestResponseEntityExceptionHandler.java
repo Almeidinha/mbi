@@ -26,4 +26,10 @@ public class RestResponseEntityExceptionHandler extends ResponseEntityExceptionH
     public ResponseEntity<Object> handleDatabaseError(org.springframework.dao.DataAccessException exception) {
         return ResponseEntity.internalServerError().body(java.util.Map.of("error", "Database operation failed"));
     }
+    @ExceptionHandler(com.msoft.mbi.cube.limits.ReportLimitException.class)
+    public ResponseEntity<Object> handleReportLimit(com.msoft.mbi.cube.limits.ReportLimitException exception) {
+        int status = exception.getCode().equals("REPORT_CONCURRENCY_LIMIT") ? 429
+                : (exception.getCode().equals("REPORT_TIMEOUT") || exception.getCode().equals("REPORT_CANCELLED")) ? 408 : 413;
+        return ResponseEntity.status(status).body(java.util.Map.of("error", "Report resource limit exceeded", "code", exception.getCode()));
+    }
 }

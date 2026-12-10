@@ -14,6 +14,7 @@ public class FilterFactory {
     public static DimensionFilter createDimensionFilter(Field field, String operator, String value) throws BIException {
         DimensionFilter dimensionFilter;
         Operator newOperator = new Operator(operator);
+        if (value.startsWith("`") && value.endsWith("`")) value = value.substring(1,value.length() - 1);
         if (value.indexOf("@|") == 1 || value.indexOf("@|") == 0) {
             if (value.charAt(0) == '\'') {
                 value = value.substring(1, value.length() - 1);
@@ -29,10 +30,13 @@ public class FilterFactory {
             if (macro.getFieldType().equals(Constants.DATE)) {
                 macroFilterFactory = new MacroFilterDateFactory(field, macro, concatenacao, newOperator);
             } else if (macro.getFieldType().equals(Constants.STRING)) {
-                macroFilterFactory = new MacroFilterTextFactory(field, macro);
+                dimensionFilter = new DimensionFilterJDBC();
+                dimensionFilter.setMacro(macro,field);
+                return dimensionFilter;
             }
             dimensionFilter = macroFilterFactory.getDimensionFilter();
             dimensionFilter.setMacro(macro, field);
+            dimensionFilter.setMacroIncrement(concatenacao);
         } else {
             dimensionFilter = new DimensionFilterJDBC();
             dimensionFilter.setCondition(field, newOperator, value);

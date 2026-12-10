@@ -48,6 +48,11 @@ public class TextCondition extends Condition {
     }
 
     protected String format(String valor) throws BIFilterException {
+        if (getOperator() != null && "S".equals(getField().getDataType()) && !valor.contains("%") && !valor.contains("_")) {
+            String operator = getOperator().getSymbol().toLowerCase(java.util.Locale.ROOT);
+            if (operator.equals("like%")) valor = valor + "%";
+            else if (operator.equals("like") || operator.equals("notlike")) valor = "%" + valor + "%";
+        }
         return String.valueOf(BIUtil.textFormat(this.getField(), valor));
     }
 

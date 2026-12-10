@@ -153,6 +153,7 @@ public abstract class Dimension implements Comparable<Dimension> {
     }
 
     public int compareTo(Dimension o) {
+        if (cube != null) cube.getReportBudget().check();
         if (this.value == o.getValue()) {
             return 0;
         }

@@ -65,10 +65,11 @@ public class MetricsMap {
 
         }
 
+        cube.getReportBudget().check();
         String key = this.buildKey(dimensionLine, dimensionColumn);
         Map<String, Metric> mapActualMetrics = new HashMap<>();
 
-        Map<String, Metric> metricMap = this.metricStringHashMap.computeIfAbsent(key, k -> new HashMap<>());
+        Map<String, Metric> metricMap = this.metricStringHashMap.computeIfAbsent(key, k -> reserveMetricMap());
 
         MetricLine currentMetricLine = new MetricLine(dimensionLine, dimensionColumn, mapActualMetrics);
         for (MetricAdditiveMetaData additiveMetaData : this.cube.getHierarchyMetricAdditive()) {
@@ -124,7 +125,7 @@ public class MetricsMap {
 
     public void accumulateMetricOthers(Dimension dimensionLineToRemove, Dimension dimensionLinesOthers, Dimension dimensionColumn) {
         String otherKeys = this.buildKey(dimensionLinesOthers, dimensionColumn);
-        Map<String, Metric> mapMetricOthers = this.metricStringHashMap.computeIfAbsent(otherKeys, k -> new HashMap<>());
+        Map<String, Metric> mapMetricOthers = this.metricStringHashMap.computeIfAbsent(otherKeys, k -> reserveMetricMap());
 
         for (MetricAdditiveMetaData additiveMetaData: this.cube.getHierarchyMetricAdditive()) {
             String title = additiveMetaData.getTitle();
@@ -159,15 +160,21 @@ public class MetricsMap {
     }
 
     public Map<String, Metric> getMetricaMap(Dimension dimensionLine, Dimension dimensionColumn) {
+        cube.getReportBudget().check();
         String key = this.buildKey(dimensionLine, dimensionColumn);
         return this.metricStringHashMap.computeIfAbsent(key, k -> {
-            Map<String, Metric> metricHashMap = new HashMap<>();
+            Map<String, Metric> metricHashMap = reserveMetricMap();
             for (MetricMetaData metaData : this.cube.getHierarchyMetric()) {
                 Metric metric = metaData.createMetrica();
                 metricHashMap.put(metaData.getTitle(), metric);
             }
             return metricHashMap;
         });
+    }
+
+    private Map<String, Metric> reserveMetricMap() {
+        cube.getReportBudget().metricCells(Math.max(1,cube.getHierarchyMetric().size()));
+        return new HashMap<>();
     }
 
     private String buildKey(Dimension dimensionLine, Dimension dimensionColumn) {
@@ -177,6 +184,7 @@ public class MetricsMap {
     }
 
     public void removeMetricLine(Dimension dimensionLine, Dimension dimensionColumn) {
+        cube.getReportBudget().check();
         String key = this.buildKey(dimensionLine, dimensionColumn);
         this.metricStringHashMap.remove(key);
     }

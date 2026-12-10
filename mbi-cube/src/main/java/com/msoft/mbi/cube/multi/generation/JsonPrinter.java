@@ -21,6 +21,13 @@ import java.util.*;
 public class JsonPrinter implements Printer {
 
     private final ObjectMapper mapper;
+    private com.msoft.mbi.cube.limits.ReportBudget reportBudget = new com.msoft.mbi.cube.limits.ReportBudget(
+            com.msoft.mbi.cube.limits.ReportBudget.Limits.defaults());
+
+    public JsonPrinter(ObjectNode jsonNode,com.msoft.mbi.cube.limits.ReportBudget budget) {
+        this(jsonNode);
+        this.reportBudget = budget;
+    }
 
     private final ObjectNode styles;
 
@@ -137,6 +144,8 @@ public class JsonPrinter implements Printer {
 
     @Override
     public void printColumn(String cellProperty, String formattedValue) {
+        reportBudget.outputCell(1,1);
+        reportBudget.outputText(formattedValue);
         ObjectNode jsonObject = mapper.createObjectNode();
         jsonObject.put("className", cellProperty);
         jsonObject.put("value", formattedValue);
@@ -145,6 +154,8 @@ public class JsonPrinter implements Printer {
 
     @Override
     public void printColumn(String cellProperty, String formattedValue, int colspan, int rowspan) {
+        reportBudget.outputCell(colspan,rowspan);
+        reportBudget.outputText(formattedValue);
         ObjectNode jsonObject = this.mapper.createObjectNode();
         jsonObject.put("colspan", colspan);
         jsonObject.put("rowspan", rowspan);
@@ -159,6 +170,8 @@ public class JsonPrinter implements Printer {
         jsonObject.put("title", metaData.getTitle());
         jsonObject.set("properties", this.getHeaderColumnContent(metaData, 1, 1, cellProperty));
 
+        reportBudget.outputCell(1,1);
+        reportBudget.outputText(metaData.getTitle());
         headers.add(jsonObject);
     }
 
@@ -167,6 +180,8 @@ public class JsonPrinter implements Printer {
         ObjectNode jsonObject = this.mapper.createObjectNode();
         jsonObject.put("title", metaData.getTitle());
         jsonObject.set("properties", this.getHeaderColumnContent(metaData, colspan, rowspan, cellProperty));
+        reportBudget.outputCell(1,1);
+        reportBudget.outputText(jsonObject.path("title").asText());
         this.headers.add(jsonObject);
     }
 
@@ -175,6 +190,8 @@ public class JsonPrinter implements Printer {
         ObjectNode jsonObject = mapper.createObjectNode();
         jsonObject.put("title", title);
         jsonObject.put("property", cellProperty);
+        reportBudget.outputCell(1,1);
+        reportBudget.outputText(jsonObject.path("title").asText());
         this.headers.add(jsonObject);
     }
 

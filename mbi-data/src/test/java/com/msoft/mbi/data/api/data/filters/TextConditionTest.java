@@ -10,7 +10,7 @@ class TextConditionTest {
         // toString populates the placeholder values used by applyValues.
         condition.toString();
         String sql = condition.applyValues("SELECT * FROM sales WHERE name = ?",0);
-        assertTrue(sql.contains("cost$1\\folder"));
+        assertTrue(sql.contains("cost$1\\\\folder"));
     }
     @Test void invalidNumericValuesCannotBecomeSql() {
         assertThrows(IllegalArgumentException.class, () -> BIUtil.formatDoubleToTextObject("0 OR 1=1",2));

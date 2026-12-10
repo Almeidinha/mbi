@@ -37,6 +37,7 @@ public class TestServiceImpl implements TestService {
     private final BITenantService tenantService;
     private final FiltersMapper filtersMapper;
     private final IndicatorMapper indicatorMapper;
+    private final com.msoft.mbi.data.query.ReportExecutor reportExecutor;
 
     @Override
     public List<Object> getObjects() {
@@ -75,79 +76,20 @@ public class TestServiceImpl implements TestService {
 
     @Override
     public String getTable(Integer id) {
-
-        DataSource dataSource = null;
-        Connection connection = null;
-        ResultSet resultSet = null;
-        Statement statement = null;
         try {
-            IndicatorDTO dto = this.indService.getBIIndLogicDTO(id);
-            BITenantEntity biTenant = tenantService.findById(dto.getTenantId());
-
-            Indicator ind =  indicatorMapper.dtoToIndicator(dto);
-
-            String sql = ind.getSqlExpression(DatabaseType.MSSQL, false);
-
-            JdbcTemplate jdbcTemplate = connectionManager.getNewConnection(biTenant);
-
-            ind.startTableProcess();
-
-            jdbcTemplate.query(sql, resultSet1 -> {
-                try {
-                    ind.processCube(resultSet1);
-                } catch (BIException e) {
-                    throw new RuntimeException(e);
-                }
-                return null;
-            });
-
-            return ind.getStringTable(true);
-
-
-        } catch (BIException e) {
-            return "Fuuuuck";
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        } finally {
-            JdbcUtils.closeResultSet(resultSet);
-            JdbcUtils.closeStatement(statement);
-            DataSourceUtils.releaseConnection(connection, dataSource);
-        }
-
-
+            IndicatorDTO dto = indService.getBIIndLogicDTO(id);
+            Indicator indicator = indicatorMapper.dtoToIndicator(dto);
+            return reportExecutor.execute(indicator,tenantService.findById(dto.getTenantId()),report -> report.getStringTable(true));
+        } catch (BIException exception) { throw new IllegalStateException("Could not render report",exception); }
     }
 
     @Override
     public ObjectNode getJsonTable(Integer id) {
         try {
-
-            IndicatorDTO dto = this.indService.getBIIndLogicDTO(id);
-            BITenantEntity biTenant = tenantService.findById(dto.getTenantId());
-
-            Indicator ind =  indicatorMapper.dtoToIndicator(dto);
-
-            String sql = ind.getSqlExpression(DatabaseType.MSSQL, false);
-            JdbcTemplate jdbcTemplate = connectionManager.getNewConnection(biTenant);
-
-
-            ind.startTableProcess();
-
-            jdbcTemplate.query(sql, resultSet1 -> {
-                try {
-                    ind.processCube(resultSet1);
-                } catch (BIException e) {
-                    throw new RuntimeException(e);
-                }
-            });
-
-            return ind.getJsonTable(true);
-
-
-        } catch (BIException e) {
-            return new ObjectMapper().createObjectNode().put("erro", "Fuuuuck!");
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
+            IndicatorDTO dto = indService.getBIIndLogicDTO(id);
+            Indicator indicator = indicatorMapper.dtoToIndicator(dto);
+            return reportExecutor.execute(indicator,tenantService.findById(dto.getTenantId()),report -> report.getJsonTable(true));
+        } catch (BIException exception) { throw new IllegalStateException("Could not render report",exception); }
     }
 
     @Override

@@ -32,7 +32,7 @@ public class AnalysisServiceImpl implements AnalysisService {
     private final BIUserGroupIndService userGroupIndService;
     private final BIIndService indService;
 
-    private final ConnectionManager connectionManager;
+    private final com.msoft.mbi.data.query.ReportExecutor reportExecutor;
     private final BITenantService tenantService;
     private final BICompanyService companyService;
     private final BIUserService userService;
@@ -96,6 +96,7 @@ public class AnalysisServiceImpl implements AnalysisService {
         if (!Objects.equals(saved.getConnectionId(), dto.getTenantId())) access.requireAdmin();
         access.requireConnection(dto.getTenantId());
 
+        com.msoft.mbi.data.query.ReportInputValidator.validate(dto);
         ObjectMapper objectMapper = new ObjectMapper();
 
         try {
@@ -103,37 +104,21 @@ public class AnalysisServiceImpl implements AnalysisService {
             BITenantEntity biTenant = tenantService.findById(dto.getTenantId());
             Indicator ind = indicatorMapper.dtoToIndicator(dto);
 
-            String sql = ind.getSqlExpression(biTenant.getDatabaseType(), false);
-            com.msoft.mbi.data.security.ReadOnlySql.validate(sql);
-            log.debug("Executing indicator {}", dto.getCode());
-            JdbcTemplate jdbcTemplate = connectionManager.getNewConnection(biTenant);
-            ind.startTableProcess();
-
-            jdbcTemplate.query(connection -> {
-                connection.setReadOnly(true);
-                return connection.prepareStatement(sql);
-            }, resultSet -> {
-                try {
-                    ind.processCube(resultSet);
-                } catch (BIException e) {
-                    log.error("Error while executing query in class {}, method {}, line number {}: {}",
-                            e.getStackTrace()[0].getClassName(),
-                            e.getStackTrace()[0].getMethodName(),
-                            e.getStackTrace()[0].getLineNumber(),
-                            e.getMessage());
-                    throw new RuntimeException(e);
-                }
-                return null;
-            });
+            ObjectNode table = reportExecutor.execute(ind,biTenant,report -> report.getJsonTable(true));
 
             ObjectNode resultNode = objectMapper.createObjectNode();
-            resultNode.set("table", ind.getJsonTable(true));
+            resultNode.set("table", table);
             resultNode.set("indicator", objectMapper.valueToTree(dto));
 
             return resultNode;
 
         } catch (BIException e) {
+            log.warn("Could not prepare indicator {}",dto.getCode(),e);
             return objectMapper.createObjectNode().put("error", "Could not process analysis");
+        } catch (com.msoft.mbi.cube.limits.ReportLimitException e) {
+            throw e;
+        } catch (org.springframework.dao.DataAccessException e) {
+            throw e;
         } catch (org.springframework.security.access.AccessDeniedException | IllegalArgumentException e) {
             throw e;
         } catch (Exception e) {

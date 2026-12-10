@@ -112,14 +112,7 @@ public class BIUtil {
             return "NULL";
         }
 
-        String trimmedValue = value.trim();
-        if (!trimmedValue.startsWith("'")) {
-            trimmedValue = "'" + trimmedValue;
-        }
-        if (!trimmedValue.endsWith("'")) {
-            trimmedValue += "'";
-        }
-        return trimmedValue;
+        return "'" + value.replace("\\", "\\\\").replace("'", "''") + "'";
     }
 
     private static Object formatDateToText(String value) throws BIException {
