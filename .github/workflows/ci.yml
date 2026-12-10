@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+env:
+  JAVA_VERSION: 25
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Compile
+        run: bash mvnw -B -ntp -DskipTests compile
+
+      - name: SpotBugs static analysis (optional)
+        run: bash mvnw -B -ntp spotbugs:check || echo "SpotBugs plugin not available in this environment"
+
+      - name: Unit tests (no database)
+        run: bash mvnw -B -ntp test
+
+      - name: Integration tests (disposable MySQL)
+        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+        run: bash scripts/test-integration.sh
+        env:
+          TOKEN_SIGNING_KEY: ${{ secrets.TOKEN_SIGNING_KEY }}
+          MBI_CONNECTION_ENCRYPTION_KEY: ${{ secrets.MBI_CONNECTION_ENCRYPTION_KEY }}
+
+  dependency-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Generate CyclonDX SBOM
+        run: bash mvnw -B -ntp -DskipTests package \
+          org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom \
+          -DincludeTestScope=false -DoutputFormat=json -DoutputName=bom
+
+      - name: Run Trivy dependency scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          input: target/bom.json
+          scan-type: sbom
+          format: sarif
+          output: trivy-results.sarif
+          exit-code: '1'
+          severity: HIGH,CRITICAL
+
+      - name: Upload Trivy scan results
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: trivy-results.sarif
+
+  codeql-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: java
+
+      - name: Build
+        run: bash mvnw -B -ntp -DskipTests compile
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3

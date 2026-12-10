@@ -1,10 +1,12 @@
 package com.msoft.mbi.web.controllers;
 
+import com.msoft.mbi.data.api.dtos.PageResult;
 import com.msoft.mbi.data.api.dtos.indicators.BIIndInfoDTO;
 import com.msoft.mbi.data.api.dtos.indicators.BIIndSummary;
 import com.msoft.mbi.data.api.dtos.indicators.IndicatorDTO;
 import com.msoft.mbi.data.services.BIIndService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -20,8 +22,8 @@ public class BIIndicatorController {
 
     @GetMapping("/list")
     @ResponseStatus(HttpStatus.OK)
-    public ResponseEntity<List<BIIndInfoDTO>> getIndInfoDtoList() {
-        return ResponseEntity.ok(this.indService.findAllDTOs());
+    public ResponseEntity<PageResult<BIIndInfoDTO>> getIndInfoDtoList(Pageable pageable) {
+        return ResponseEntity.ok(this.indService.findAllDTOs(pageable));
     }
 
     @GetMapping("/dto/list")
@@ -35,7 +37,7 @@ public class BIIndicatorController {
     public ResponseEntity<BIIndInfoDTO> getIndInfoDto(@PathVariable Integer id) {
         BIIndInfoDTO dto = this.indService.getBIIndDTO(id);
         if (dto == null) {
-            ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
         return ResponseEntity.ok(dto);
     }

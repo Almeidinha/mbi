@@ -1,13 +1,13 @@
 package com.msoft.mbi.web.controllers;
 
+import com.msoft.mbi.data.api.dtos.PageResult;
 import com.msoft.mbi.data.api.dtos.user.BIUserGroupDTO;
 import com.msoft.mbi.data.services.BIUserGroupService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/group")
@@ -27,9 +27,8 @@ public class BIUserGroupController {
 
     @GetMapping("/all")
     @ResponseStatus(HttpStatus.OK)
-    public ResponseEntity<List<BIUserGroupDTO>> getUserGroup() {
-        List<BIUserGroupDTO> userGroupDTO = this.userGroupService.findByBiCompanies();
-
+    public ResponseEntity<PageResult<BIUserGroupDTO>> getUserGroup(Pageable pageable) {
+        PageResult<BIUserGroupDTO> userGroupDTO = this.userGroupService.findByBiCompanies(pageable);
         return ResponseEntity.ok(userGroupDTO);
     }
 

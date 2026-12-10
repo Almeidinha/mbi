@@ -1,10 +1,12 @@
 package com.msoft.mbi.web.controllers;
 
+import com.msoft.mbi.data.api.dtos.PageResult;
 import com.msoft.mbi.data.api.dtos.user.BIUserDTO;
 import com.msoft.mbi.data.api.dtos.user.BIUserSummary;
 import com.msoft.mbi.data.services.BIUserService;
 import com.msoft.mbi.data.services.UserService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -53,8 +55,8 @@ public class BIUserController {
 
     @GetMapping("/all")
     @ResponseStatus(HttpStatus.OK)
-    public ResponseEntity<List<BIUserDTO>> getUserList() {
-        List<BIUserDTO> biUserDTO =  this.biUserService.findAll();
+    public ResponseEntity<PageResult<BIUserDTO>> getUserList(Pageable pageable) {
+        PageResult<BIUserDTO> biUserDTO =  this.biUserService.findAll(pageable);
         return ResponseEntity.ok(biUserDTO);
     }
 

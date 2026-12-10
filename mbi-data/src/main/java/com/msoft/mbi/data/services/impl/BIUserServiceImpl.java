@@ -1,5 +1,6 @@
 package com.msoft.mbi.data.services.impl;
 
+import com.msoft.mbi.data.api.dtos.PageResult;
 import com.msoft.mbi.data.api.dtos.user.BIUserDTO;
 import com.msoft.mbi.data.api.mapper.user.BIUserMapper;
 import com.msoft.mbi.data.repositories.BIUserRepository;
@@ -10,6 +11,7 @@ import com.msoft.mbi.model.BICompanyEntity;
 import com.msoft.mbi.model.BIUserEntity;
 import com.msoft.mbi.model.BIUserGroupEntity;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
@@ -39,11 +41,15 @@ public class BIUserServiceImpl implements BIUserService {
     }
 
     @Override
-    public BIUserDTO findById(Integer id) {
-        Optional<BIUserEntity> biUserIndEntity = Optional.of(access.requireUser(id));
+    public PageResult<BIUserDTO> findAll(Pageable pageable) {
+        return PageResult.from(
+                this.userRepository.findByBiCompany_Id(access.companyId(), pageable)
+                        .map(userMapper::biUserEntityToDTO));
+    }
 
-        return this.userMapper
-                .biUserEntityToDTO(biUserIndEntity.orElse(null));
+    @Override
+    public BIUserDTO findById(Integer id) {
+        return this.userMapper.biUserEntityToDTO(access.requireUser(id));
     }
 
     @Override
@@ -119,9 +125,8 @@ public class BIUserServiceImpl implements BIUserService {
 
     @Override
     public BIUserEntity findEntityByEmail(String email) {
-        Optional<BIUserEntity> biUser  = this.userRepository.findByEmail(email);
-
-        return biUser.orElse(null);
+        return this.userRepository.findByEmail(email)
+                .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("User not found: " + email));
     }
 
     @Override

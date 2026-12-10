@@ -31,10 +31,8 @@ public class BIAnalysisFieldServiceImpl implements BIAnalysisFieldService {
     @Override
     public BIAnalysisFieldEntity findById(BiAnalysisFieldId id) {
         access.requireIndicator(id.getIndicatorId(), false);
-        Optional<BIAnalysisFieldEntity> biAnalysisField = this
-                .analysisFieldRepository.findById((id));
-
-        return biAnalysisField.orElse(null);
+        return this.analysisFieldRepository.findById(id)
+                .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Analysis field not found: " + id));
     }
 
     @Override
@@ -141,7 +139,7 @@ public class BIAnalysisFieldServiceImpl implements BIAnalysisFieldService {
 
                     return this.analysisFieldRepository.saveAndFlush(entity);
                 })
-                .orElse(null);
+                .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Analysis field not found: " + id));
     }
 
     public BIAnalysisFieldDTO updateDto(BIAnalysisFieldDTO dto) {

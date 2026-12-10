@@ -96,7 +96,7 @@ class CatalogConcurrencyIntegrationTest {
                 .andExpect(jsonPath("$.totalPages").value(3)).andExpect(jsonPath("$.first").value(false));
         http.perform(get("/api/v1/indicator/page?page=10&size=5"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.content", hasSize(0))).andExpect(jsonPath("$.totalElements").value(12));
-        http.perform(get("/api/v1/indicator/list")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(12)));
+        http.perform(get("/api/v1/indicator/list")).andExpect(status().isOk()).andExpect(jsonPath("$.content", hasSize(12)));
     }
 
     @Test @WithMockUser(username = "catalog-reader@test.invalid", authorities = "USER")

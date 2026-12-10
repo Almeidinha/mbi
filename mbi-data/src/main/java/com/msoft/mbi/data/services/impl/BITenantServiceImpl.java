@@ -1,11 +1,15 @@
 package com.msoft.mbi.data.services.impl;
 
+import com.msoft.mbi.data.api.dtos.BITenantDTO;
+import com.msoft.mbi.data.api.dtos.PageResult;
+import com.msoft.mbi.data.api.mapper.BITenantMapper;
 import com.msoft.mbi.data.repositories.BITenantRepository;
 import com.msoft.mbi.data.security.AccessPolicy;
 import com.msoft.mbi.data.connection.ReportingConnectionPolicy;
 import com.msoft.mbi.data.services.BITenantService;
 import com.msoft.mbi.model.BITenantEntity;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.HashSet;
@@ -20,45 +24,78 @@ public class BITenantServiceImpl implements BITenantService {
     private final AccessPolicy access;
     private final com.msoft.mbi.data.repositories.BIIndRepository indicators;
     private final ReportingConnectionPolicy connectionPolicy;
+    private final BITenantMapper tenantMapper;
 
     @Override public Set<BITenantEntity> findAll() {
         access.requireAdmin();
         return new HashSet<>(tenantRepository.findByCompanyId(access.companyId()));
     }
-    @Override public BITenantEntity findById(UUID id) { return access.requireConnection(id); }
-    @Override public BITenantEntity save(BITenantEntity entity) {
+
+    @Override public PageResult<BITenantDTO> findAll(Pageable pageable) {
         access.requireAdmin();
-        if (entity.getId() != null) return update(entity.getId(), entity);
-        if (entity.getVersion() != null) throw new IllegalArgumentException("New resources must not specify a version");
+        return PageResult.from(tenantRepository.findByCompanyId(access.companyId(), pageable)
+                .map(tenantMapper::biEntityToDTO));
+    }
+
+    @Override public BITenantEntity findById(UUID id) { return access.requireConnection(id); }
+
+    @Override public BITenantDTO save(BITenantDTO dto) {
+        access.requireAdmin();
+        if (dto.getId() != null) {
+            return update(dto.getId(), dto);
+        }
+        if (dto.getVersion() != null) throw new IllegalArgumentException("New resources must not specify a version");
+        BITenantEntity entity = tenantMapper.dtoToEntity(dto);
         entity.setCompanyId(access.companyId());
         connectionPolicy.validate(entity);
-        return tenantRepository.saveAndFlush(entity);
+        return tenantMapper.biEntityToDTO(tenantRepository.saveAndFlush(entity));
     }
-    @Override public BITenantEntity update(UUID id, BITenantEntity entity) {
+
+    @Override public BITenantDTO update(UUID id, BITenantDTO dto) {
         access.requireAdmin();
         BITenantEntity existing = access.requireConnection(id);
-        com.msoft.mbi.data.security.Versions.requireCurrent(entity.getVersion(), existing.getVersion());
-        entity.setVersion(existing.getVersion());
+        com.msoft.mbi.data.security.Versions.requireCurrent(
+                dto.getVersion() == null ? null : dto.getVersion().longValue(),
+                existing.getVersion());
         // Password is write-only in responses; an omitted value retains the secret.
-        if (entity.getPassword() == null) entity.setPassword(existing.getPassword());
-        entity.setId(id);
-        entity.setCompanyId(existing.getCompanyId());
-        connectionPolicy.validate(entity);
-        return tenantRepository.saveAndFlush(entity);
+        if (dto.getPassword() != null) existing.setPassword(dto.getPassword());
+        existing.setConnectionName(dto.getConnectionName());
+        existing.setDatabaseTypeValue(dto.getDatabaseTypeValue());
+        existing.setUrl(dto.getUrl());
+        existing.setHost(dto.getHost());
+        existing.setInstance(dto.getInstance());
+        existing.setDatabaseName(dto.getDatabaseName());
+        existing.setService(dto.getService());
+        existing.setInformixServer(dto.getInformixServer());
+        existing.setInformixOnline(dto.getInformixOnline());
+        existing.setPort(dto.getPort());
+        existing.setSid(dto.getSid());
+        existing.setDateFormat(dto.getDateFormat());
+        existing.setDecimalSeparator(dto.getDecimalSeparator());
+        existing.setExtraProperties(dto.getExtraProperties());
+        existing.setUsername(dto.getUsername());
+        existing.setId(id);
+        connectionPolicy.validate(existing);
+        return tenantMapper.biEntityToDTO(tenantRepository.saveAndFlush(existing));
     }
-    @Override public BITenantEntity patch(UUID id, BITenantEntity patch) {
+
+    @Override public BITenantDTO patch(UUID id, BITenantDTO patchDto) {
         access.requireAdmin();
         BITenantEntity entity = access.requireConnection(id);
-        com.msoft.mbi.data.security.Versions.requireCurrent(patch.getVersion(), entity.getVersion());
-        if (patch.getConnectionName() != null) entity.setConnectionName(patch.getConnectionName());
-        if (patch.getDatabaseTypeValue() != null) entity.setDatabaseTypeValue(patch.getDatabaseTypeValue());
-        if (patch.getUsername() != null) entity.setUsername(patch.getUsername());
-        if (patch.getPassword() != null) entity.setPassword(patch.getPassword());
-        if (patch.getUrl() != null) entity.setUrl(patch.getUrl());
+        com.msoft.mbi.data.security.Versions.requireCurrent(
+                patchDto.getVersion() == null ? null : patchDto.getVersion().longValue(),
+                entity.getVersion());
+        if (patchDto.getConnectionName() != null) entity.setConnectionName(patchDto.getConnectionName());
+        if (patchDto.getDatabaseTypeValue() != null) entity.setDatabaseTypeValue(patchDto.getDatabaseTypeValue());
+        if (patchDto.getUsername() != null) entity.setUsername(patchDto.getUsername());
+        if (patchDto.getPassword() != null) entity.setPassword(patchDto.getPassword());
+        if (patchDto.getUrl() != null) entity.setUrl(patchDto.getUrl());
         connectionPolicy.validate(entity);
-        return tenantRepository.saveAndFlush(entity);
+        return tenantMapper.biEntityToDTO(tenantRepository.saveAndFlush(entity));
     }
+
     @Override public void delete(BITenantEntity entity) { deleteById(entity.getId()); }
+
     @Override public void deleteById(UUID id) {
         access.requireAdmin();
         BITenantEntity connection = access.requireConnection(id);

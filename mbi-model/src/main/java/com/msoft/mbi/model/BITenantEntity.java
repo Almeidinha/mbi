@@ -5,13 +5,17 @@ import com.msoft.mbi.model.support.DatabaseType;
 import com.msoft.mbi.model.support.OnPut;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Null;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.hibernate.annotations.UuidGenerator;
 
 import java.util.UUID;
 
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @NoArgsConstructor
 @Entity
 @Table(name = "bi_tenants")
@@ -27,6 +31,7 @@ public class BITenantEntity {
     @Id
     @UuidGenerator
     @Column(name = "id")
+    @EqualsAndHashCode.Include
     private UUID id;
 
     @Column(name = "connection_name", columnDefinition = "text", nullable = false)

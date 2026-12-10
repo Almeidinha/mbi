@@ -6,12 +6,16 @@ import com.msoft.mbi.data.api.data.exception.BIException;
 import com.msoft.mbi.data.api.data.indicator.Indicator;
 import com.msoft.mbi.data.connection.ConnectionManager;
 import com.msoft.mbi.model.BITenantEntity;
+import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Component;
 import java.sql.ResultSet;
+import java.time.Instant;
 import java.util.concurrent.Semaphore;
 
+@Log4j2
 @Component
 public class ReportExecutor {
+
     private final ConnectionManager connections;
     private final ReportingQueryCompiler compiler;
     private final ReportSettings settings;
@@ -32,6 +36,7 @@ public class ReportExecutor {
     public interface Renderer<T> { T render(Indicator indicator) throws BIException; }
 
     public <T> T execute(Indicator indicator,BITenantEntity connection,Renderer<T> renderer) throws BIException {
+        Instant start = Instant.now();
         if (!permits.tryAcquire()) throw new ReportLimitException("REPORT_CONCURRENCY_LIMIT");
         try {
             ReportBudget budget = new ReportBudget(settings.limits());
@@ -88,7 +93,12 @@ public class ReportExecutor {
             throw failure;
         } catch (org.springframework.dao.QueryTimeoutException timeout) {
             throw new ReportLimitException("REPORT_TIMEOUT");
-        } finally { permits.release(); }
+        } finally {
+            permits.release();
+            long ms = java.time.Duration.between(start, Instant.now()).toMillis();
+            log.info("Report execution: indicatorCode={} connection={} {}ms",
+                    indicator.getCode(), connection.getId(), ms);
+        }
     }
     @jakarta.annotation.PreDestroy
     public void shutdown() { deadlines.shutdownNow(); }

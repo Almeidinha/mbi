@@ -1,5 +1,6 @@
 package com.msoft.mbi.data.services.impl;
 
+import com.msoft.mbi.data.api.dtos.PageResult;
 import com.msoft.mbi.data.api.dtos.indicators.*;
 import com.msoft.mbi.data.api.mapper.indicators.BIIndInfoMapper;
 import com.msoft.mbi.data.api.mapper.indicators.entities.BIIndToIndicatorDTOMapper;
@@ -8,6 +9,7 @@ import com.msoft.mbi.data.security.AccessPolicy;
 import com.msoft.mbi.data.services.BIIndService;
 import com.msoft.mbi.model.BIIndEntity;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -51,6 +53,18 @@ public class BIIndServiceImpl implements BIIndService {
     @Override public BIIndInfoDTO getBIIndDTO(int id) { return indMapper.biEntityToDTO(findById(id)); }
     @Override public List<BIIndInfoDTO> findAllDTOs() {
         return findAll().stream().map(indMapper::biEntityToDTO).toList();
+    }
+
+    @Override public PageResult<BIIndInfoDTO> findAllDTOs(Pageable pageable) {
+        return PageResult.from(
+                indRepository.findVisible(
+                        access.companyId(),
+                        access.currentUser().getId(),
+                        access.currentUser().getBiUserGroupByUserGroup().getId(),
+                        access.isAdmin(),
+                        pageable
+                ).map(indMapper::biEntityToDTO)
+        );
     }
     @Override public IndicatorDTO getBIIndLogicDTO(int id) { return biIndToIndicatorDTOMapper.biEntityToDTO(findById(id)); }
     @Override public List<IndicatorDTO> findAllBIIndLogicDTOs() {

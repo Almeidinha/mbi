@@ -1,7 +1,10 @@
 package com.msoft.mbi.data.services;
 
+import com.msoft.mbi.data.api.dtos.BITenantDTO;
+import com.msoft.mbi.data.api.dtos.PageResult;
 import com.msoft.mbi.model.BITenantEntity;
 
+import org.springframework.data.domain.Pageable;
 import java.util.Set;
 import java.util.UUID;
 
@@ -9,13 +12,15 @@ public interface BITenantService {
 
     Set<BITenantEntity> findAll();
 
+    PageResult<BITenantDTO> findAll(Pageable pageable);
+
     BITenantEntity findById(UUID id);
 
-    BITenantEntity save(BITenantEntity biTenant);
+    BITenantDTO save(BITenantDTO biTenant);
 
-    BITenantEntity update(UUID id, BITenantEntity biTenant);
+    BITenantDTO update(UUID id, BITenantDTO biTenant);
 
-    BITenantEntity patch(UUID id, BITenantEntity biTenant);
+    BITenantDTO patch(UUID id, BITenantDTO biTenant);
 
     void delete(BITenantEntity biTenant);
 

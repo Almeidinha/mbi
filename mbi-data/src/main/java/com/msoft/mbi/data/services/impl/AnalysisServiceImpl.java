@@ -76,9 +76,8 @@ public class AnalysisServiceImpl implements AnalysisService {
     @Override
     @org.springframework.transaction.annotation.Transactional
     public IndicatorDTO updateAnalysis(AnalysisInput analysisInput, int id) {
-        access.requireIndicator(id, true);
+        BIIndEntity biIndEntity = access.requireIndicator(id, true);
         validateInput(analysisInput);
-        BIIndEntity biIndEntity = this.indService.findById(id);
         com.msoft.mbi.data.security.Versions.requireCurrent(analysisInput.getVersion(), biIndEntity.getVersion());
         revisions.touch(id);
 
@@ -183,7 +182,11 @@ public class AnalysisServiceImpl implements AnalysisService {
     private BIIndEntity buildBIInd(AnalysisInput analysisInput) {
 
         int companyId = companyService.getCurrentUserCompanyId();
-
+        if (analysisInput.getBiSearchClause() == null
+                || analysisInput.getBiFromClause() == null
+                || analysisInput.getBiWhereClause() == null) {
+            throw new IllegalArgumentException("Search, from and where clauses are required");
+        }
         BISearchClauseEntity biSearchClause = BISearchClauseEntity.builder()
                 .sqlText(analysisInput.getBiSearchClause().getSqlText()).build();
         BIFromClauseEntity bIbiFromClause = BIFromClauseEntity.builder()

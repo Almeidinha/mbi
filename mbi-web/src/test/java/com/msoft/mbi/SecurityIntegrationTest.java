@@ -96,7 +96,7 @@ class SecurityIntegrationTest {
     @Test @WithMockUser(username="reader@test.invalid",authorities="USER")
     void readerSeesOnlyGrantedIndicatorsAndCannotEscalate() throws Exception {
         http.perform(get("/api/v1/indicator/list")).andExpect(status().isOk())
-                .andExpect(jsonPath("$",hasSize(1))).andExpect(jsonPath("$[0].id").value(9201));
+                .andExpect(jsonPath("$.content",hasSize(1))).andExpect(jsonPath("$.content[0].id").value(9201));
         http.perform(get("/api/v1/analysis/9202")).andExpect(status().isForbidden());
         http.perform(get("/api/v1/analysis/9203")).andExpect(status().isForbidden());
         http.perform(get("/api/v1/indicator/9201/sequence/true")).andExpect(status().isForbidden());
@@ -117,13 +117,13 @@ class SecurityIntegrationTest {
         http.perform(delete("/api/v1/connection/"+foreignConnection)).andExpect(status().isForbidden());
         http.perform(put("/api/v1/user/9103").contentType(MediaType.APPLICATION_JSON).content("{\"firstName\":\"hijacked\"}"))
                 .andExpect(status().isForbidden());
-        http.perform(get("/api/v1/indicator/list")).andExpect(status().isOk()).andExpect(jsonPath("$",hasSize(2)));
+        http.perform(get("/api/v1/indicator/list")).andExpect(status().isOk()).andExpect(jsonPath("$.content",hasSize(2)));
     }
 
     @Test @WithMockUser(username="admin@test.invalid",authorities="ADMIN")
     void passwordsAreAbsentFromResponsesAndEncryptedAtRest() throws Exception {
         http.perform(get("/api/v1/connection/list")).andExpect(status().isOk())
-                .andExpect(jsonPath("$",hasSize(1))).andExpect(jsonPath("$[0].password").doesNotExist());
+                .andExpect(jsonPath("$.content",hasSize(1))).andExpect(jsonPath("$.content[0].password").doesNotExist());
         http.perform(get("/api/v1/user/summary/email").param("email","admin@test.invalid"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.password").doesNotExist());
         String stored = jdbc.queryForObject("SELECT password FROM bi_tenants WHERE company_id=9001",String.class);

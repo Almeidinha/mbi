@@ -62,7 +62,7 @@ public class AccessPolicy {
 
     public BIUserEntity requireUser(Integer id) {
         if (id == null) throw denied();
-        BIUserEntity user = users.findById(id.longValue()).orElseThrow(AccessPolicy::denied);
+        BIUserEntity user = users.findById(id).orElseThrow(AccessPolicy::denied);
         requireCompany(user.getBiCompany().getId());
         return user;
     }

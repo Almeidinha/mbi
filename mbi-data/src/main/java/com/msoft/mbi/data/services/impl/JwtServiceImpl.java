@@ -73,6 +73,9 @@ public class JwtServiceImpl implements JwtService {
 
     private SecretKey getSigningKey() {
         byte[] keyBytes = Decoders.BASE64.decode(jwtSigningKey);
+        if (keyBytes.length < 32) {
+            throw new IllegalArgumentException("JWT signing key must decode to at least 32 bytes (256 bits)");
+        }
         return Keys.hmacShaKeyFor(keyBytes);
     }
 }

@@ -1,5 +1,6 @@
 package com.msoft.mbi.data.services.impl;
 
+import com.msoft.mbi.data.api.dtos.PageResult;
 import com.msoft.mbi.data.api.dtos.user.BIUserGroupDTO;
 import com.msoft.mbi.data.api.mapper.user.BIUserGroupMapper;
 import com.msoft.mbi.data.repositories.BIUserGroupRepository;
@@ -8,6 +9,7 @@ import com.msoft.mbi.data.services.BIUserGroupService;
 import com.msoft.mbi.model.BICompanyEntity;
 import com.msoft.mbi.model.BIUserGroupEntity;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -38,6 +40,14 @@ public class BIUserGroupServiceImpl implements BIUserGroupService {
         return userGroupRepository.findByBiCompanies_Id(companyId).stream()
                 .map(userGroupMapper::biUserGroupEntityToDTO)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public PageResult<BIUserGroupDTO> findByBiCompanies(Pageable pageable) {
+        final int companyId = this.companyService.getCurrentUserCompanyId();
+        return PageResult.from(
+                userGroupRepository.findDistinctByBiCompanies_Id(companyId, pageable)
+                        .map(userGroupMapper::biUserGroupEntityToDTO));
     }
 
     @Override

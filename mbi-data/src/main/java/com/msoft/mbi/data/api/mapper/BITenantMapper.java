@@ -1,0 +1,35 @@
+package com.msoft.mbi.data.api.mapper;
+
+import com.msoft.mbi.data.api.dtos.BITenantDTO;
+import com.msoft.mbi.model.BITenantEntity;
+import com.msoft.mbi.model.support.DatabaseType;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.Named;
+import org.mapstruct.factory.Mappers;
+
+import java.util.List;
+
+@Mapper(componentModel = "spring")
+public interface BITenantMapper {
+
+    BITenantMapper BI_TENANT_MAPPER = Mappers.getMapper(BITenantMapper.class);
+
+    @Mapping(target = "databaseType", source = "databaseTypeValue", qualifiedByName = "databaseTypeValueToDatabaseType")
+    BITenantDTO biEntityToDTO(BITenantEntity entity);
+
+    @Mapping(target = "databaseTypeValue", source = "databaseType", qualifiedByName = "databaseTypeToDatabaseTypeValue")
+    BITenantEntity dtoToEntity(BITenantDTO dto);
+
+    List<BITenantDTO> listEntityToDTOs(List<BITenantEntity> entities);
+
+    @Named("databaseTypeValueToDatabaseType")
+    default DatabaseType databaseTypeValueToDatabaseType(Integer value) {
+        return value == null ? null : DatabaseType.of(value);
+    }
+
+    @Named("databaseTypeToDatabaseTypeValue")
+    default Integer databaseTypeToDatabaseTypeValue(DatabaseType type) {
+        return type == null ? null : type.getDatabaseType();
+    }
+}

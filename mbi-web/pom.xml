@@ -26,6 +26,13 @@
             <systemPath>${project.basedir}/../mbi-data/src/main/resources/libs/openedge.jar</systemPath>
         </dependency>
 
+        <!--
+          NOTE: The Bestcode math parser and OpenEdge JDBC vendor JARs are bundled as local
+          system-scope dependencies because they are licensed proprietary artifacts not available
+          on public Maven repositories. Future work: publish them to an authorized internal Maven
+          repository and replace systemPath with normal repository coordinates.
+        -->
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-devtools</artifactId>
