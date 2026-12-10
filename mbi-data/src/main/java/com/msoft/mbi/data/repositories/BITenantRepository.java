@@ -9,4 +9,5 @@ import java.util.UUID;
 @Repository
 public interface BITenantRepository extends JpaRepository<BITenantEntity, UUID> {
     java.util.List<BITenantEntity> findByCompanyId(Integer companyId);
+    org.springframework.data.domain.Page<BITenantEntity> findByCompanyId(Integer companyId, org.springframework.data.domain.Pageable pageable);
 }

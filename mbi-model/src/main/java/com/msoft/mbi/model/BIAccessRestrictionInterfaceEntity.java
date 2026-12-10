@@ -12,31 +12,28 @@ import jakarta.persistence.*;
 @IdClass(BIAccessRestrictionInterfacePK.class)
 public class BIAccessRestrictionInterfaceEntity {
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "user_group_id", nullable = false)
     private int userGroupId;
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "interface_id", nullable = false)
     private int interfaceId;
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "user_id", nullable = false)
     private int userId;
 
-    @ManyToOne
-    @JoinColumn(name = "user_group_id", referencedColumnName = "id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_group_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIUserGroupEntity biUserGroupByUserGroup;
 
-    @ManyToOne
-    @JoinColumn(name = "interface_id", referencedColumnName = "id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "interface_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIInterfaceEntity biInterfaceByInterface;
 
-    @ManyToOne
-    @JoinColumn(name = "user_id", referencedColumnName = "id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIUserEntity biUserByUser;
 
 }

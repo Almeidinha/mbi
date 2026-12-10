@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 @Service
+@org.springframework.transaction.annotation.Transactional(readOnly = true)
 @RequiredArgsConstructor
 public class BIIndServiceImpl implements BIIndService {
     private final BIIndRepository indRepository;
@@ -23,22 +24,26 @@ public class BIIndServiceImpl implements BIIndService {
     @Override public List<BIIndEntity> findAll() { return access.visibleIndicators(); }
     @Override public BIIndEntity findById(Integer id) { return access.requireIndicator(id, false); }
 
-    @Override public BIIndEntity save(BIIndEntity entity) {
+    @Override @org.springframework.transaction.annotation.Transactional
+    public BIIndEntity save(BIIndEntity entity) {
         if (entity.getId() == null) access.requireAdmin();
         else access.requireIndicator(entity.getId(), true);
         access.requireCompany(entity.getCompanyIdByCompany().getId());
         access.requireConnection(entity.getConnectionId());
-        return indRepository.save(entity);
+        return indRepository.saveAndFlush(entity);
     }
 
-    @Override public BIIndEntity update(Integer id, BIIndEntity entity) {
+    @Override @org.springframework.transaction.annotation.Transactional
+    public BIIndEntity update(Integer id, BIIndEntity entity) {
         access.requireIndicator(id, true);
         entity.setId(id);
         return save(entity);
     }
 
-    @Override public void delete(BIIndEntity entity) { deleteById(entity.getId()); }
-    @Override public void deleteById(Integer id) {
+    @Override @org.springframework.transaction.annotation.Transactional
+    public void delete(BIIndEntity entity) { deleteById(entity.getId()); }
+    @Override @org.springframework.transaction.annotation.Transactional
+    public void deleteById(Integer id) {
         access.requireAdmin();
         indRepository.delete(access.requireIndicator(id, true));
     }
@@ -51,14 +56,15 @@ public class BIIndServiceImpl implements BIIndService {
     @Override public List<IndicatorDTO> findAllBIIndLogicDTOs() {
         return findAll().stream().map(biIndToIndicatorDTOMapper::biEntityToDTO).toList();
     }
-    @Override public void changeSequence(int id, boolean sequence) {
-        access.requireIndicator(id, true);
-        indRepository.changeSequence(id, sequence);
+    @Override @org.springframework.transaction.annotation.Transactional
+    public void changeSequence(int id, boolean sequence) {
+        BIIndEntity indicator = access.requireIndicator(id, true);
+        indicator.setUsesSequence(sequence);
+        indRepository.saveAndFlush(indicator);
     }
     @Override public List<BIIndInfoDTO> getIndicatorListDescription() { return findAllDTOs(); }
     @Override public List<BIIndSummary> getBiSummary() {
-        List<Integer> ids = findAll().stream().map(BIIndEntity::getId).toList();
-        return ids.isEmpty() ? List.of() : indRepository.findByIdIn(ids, BIIndSummary.class);
+        return findAll().stream().map(IndicatorSummarySnapshot::from).toList();
     }
     @Override public List<BIIndSummary> findAllProjectedBy() { return getBiSummary(); }
 }

@@ -14,6 +14,8 @@ import java.util.List;
 @NoArgsConstructor
 public class BIUserGroupDTO extends BaseDTO {
 
+    private Long version;
+
     private Integer id;
 
     private String name;

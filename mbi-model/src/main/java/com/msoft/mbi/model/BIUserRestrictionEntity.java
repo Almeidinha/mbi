@@ -12,39 +12,35 @@ import jakarta.persistence.*;
 @IdClass(BIUserRestrictionPK.class)
 public class BIUserRestrictionEntity {
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "indicator_id", nullable = false)
     private int indicatorId;
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "restriction_id", nullable = false)
     private int restrictionId;
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "user_id", nullable = false)
     private int userId;
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "write_permission", nullable = false, length = 1)
     private boolean writePermission;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumns({
-            @JoinColumn(name = "indicator_id", referencedColumnName = "indicator_id", nullable = false),
-            @JoinColumn(name = "restriction_id", referencedColumnName = "restriction_id", nullable = false)
+            @JoinColumn(name = "indicator_id", referencedColumnName = "indicator_id", nullable = false, insertable = false, updatable = false),
+            @JoinColumn(name = "restriction_id", referencedColumnName = "restriction_id", nullable = false, insertable = false, updatable = false)
     })
     private BIRestrictionEntity biRestriction;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "indicator_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIIndEntity biIndByInd;
 
-    @ManyToOne
-    @JoinColumn(name = "user_id", referencedColumnName = "id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIUserEntity biUserByUser;
 
 }

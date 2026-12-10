@@ -20,12 +20,12 @@ public class BIUserScheduleEntity {
     @Column(name = "user_id", nullable = false)
     private int userId;
 
-    @ManyToOne
-    @JoinColumn(name = "schedule_id", referencedColumnName = "id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "schedule_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIScheduleEntity biScheduleUserBySchedule;
 
-    @ManyToOne
-    @JoinColumn(name = "user_id", referencedColumnName = "id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIUserEntity biUserByUser;
 
 }

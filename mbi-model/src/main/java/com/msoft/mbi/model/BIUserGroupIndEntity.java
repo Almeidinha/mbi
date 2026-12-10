@@ -27,25 +27,25 @@ public class BIUserGroupIndEntity {
     @Column(name = "can_edit", nullable = false)
     private boolean canEdit;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "indicator_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIIndEntity biIndByInd;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_group_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIUserGroupEntity biUserGroupByUserGroup;
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof BIUserGroupIndEntity )) return false;
-        return biIndByInd.getId().equals(((BIUserGroupIndEntity) o).getBiIndByInd().getId())
-                && biUserGroupByUserGroup.getId().equals(((BIUserGroupIndEntity) o).getBiUserGroupByUserGroup().getId());
+    public boolean equals(Object other) {
+        if (this == other) return true;
+        if (!(other instanceof BIUserGroupIndEntity entity)) return false;
+        return getUserGroupId() != null && getIndicatorId() != null
+                && java.util.Objects.equals(getUserGroupId(), entity.getUserGroupId())
+                && java.util.Objects.equals(getIndicatorId(), entity.getIndicatorId());
     }
 
     @Override
     public int hashCode() {
-        return getClass().hashCode();
+        return java.util.Objects.hash(getUserGroupId(), getIndicatorId());
     }
-
 }

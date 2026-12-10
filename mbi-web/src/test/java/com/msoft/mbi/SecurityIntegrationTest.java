@@ -211,14 +211,17 @@ class SecurityIntegrationTest {
 
     @Test void legacySecretsAreMigratedAndBootstrapNeverResetsAnEstablishedAdmin() {
         jdbc.update("UPDATE bi_tenants SET password='legacy-plaintext' WHERE company_id=9001");
+        long before = jdbc.queryForObject("SELECT row_version FROM bi_tenants WHERE company_id=9001", Long.class);
         var bootstrap = new com.msoft.mbi.web.config.SecurityBootstrap(jdbc,secrets,passwords,"initial-admin-password");
         bootstrap.run(null);
         String stored = jdbc.queryForObject("SELECT password FROM bi_tenants WHERE company_id=9001",String.class);
         assertTrue(stored.startsWith("mbi:v1:"));
         assertEquals("legacy-plaintext",secrets.convertToEntityAttribute(stored));
+        assertEquals(before + 1, jdbc.queryForObject("SELECT row_version FROM bi_tenants WHERE company_id=9001", Long.class));
         String adminHash = jdbc.queryForObject("SELECT password FROM bi_user WHERE id=1",String.class);
         assertTrue(passwords.matches("initial-admin-password",adminHash));
         new com.msoft.mbi.web.config.SecurityBootstrap(jdbc,secrets,passwords,"different-admin-password").run(null);
         assertEquals(adminHash,jdbc.queryForObject("SELECT password FROM bi_user WHERE id=1",String.class));
+        assertEquals(before + 1, jdbc.queryForObject("SELECT row_version FROM bi_tenants WHERE company_id=9001", Long.class));
     }
 }

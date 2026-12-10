@@ -18,12 +18,10 @@ import jakarta.persistence.*;
 @IdClass(BICnfGraphIndPK.class)
 public class BICnfGraphIndEntity {
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "indicator_id", nullable = false)
     private int indicatorId;
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "graph_id", nullable = false)
     private int graphId;
@@ -64,8 +62,8 @@ public class BICnfGraphIndEntity {
     @Column(name = "scale_interval")
     private Integer scaleInterval;
 
-    @ManyToOne
-    @JoinColumn(name = "indicator_id", referencedColumnName = "id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "indicator_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIIndEntity biIndByInd;
 
 }

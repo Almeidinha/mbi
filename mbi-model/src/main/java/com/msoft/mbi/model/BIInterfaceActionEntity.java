@@ -30,7 +30,7 @@ public class BIInterfaceActionEntity implements Serializable {
     @Column(name = "description", nullable = false, length = 40)
     private String description;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "interface_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIInterfaceEntity biInterfaceByInterface;
 

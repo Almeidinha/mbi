@@ -2,8 +2,6 @@ package com.msoft.mbi.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
 import org.hibernate.Hibernate;
@@ -24,7 +22,6 @@ public class BiAnalysisFieldId implements Serializable {
     private static final long serialVersionUID = -7474830327799591493L;
 
     @NotNull
-    @GeneratedValue(strategy = GenerationType.AUTO)
     @Column(name = "field_id", nullable = false)
     private Integer fieldId;
 

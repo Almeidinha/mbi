@@ -11,12 +11,11 @@ import jakarta.persistence.*;
 @Table(name = "bi_user_documents", schema = "biserver", catalog = "biserver")
 @IdClass(BIUserDocumentsPK.class)
 public class BIUserDocumentsEntity {
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+
     @Id
     @Column(name = "document_id", nullable = false)
     private int documentId;
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "user_id", nullable = false)
     private int userId;
@@ -25,12 +24,12 @@ public class BIUserDocumentsEntity {
     @Column(name = "allow_modification", nullable = false)
     private boolean allowModification;
 
-    @ManyToOne
-    @JoinColumn(name = "document_id", referencedColumnName = "id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "document_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIDocumentsEntity biDocumentByDocument;
 
-    @ManyToOne
-    @JoinColumn(name = "user_id", referencedColumnName = "id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIUserEntity biUserByUser;
 
 }

@@ -11,12 +11,10 @@ import lombok.Setter;
 @IdClass(biUserSlideshowPK.class)
 public class biUserSlideshowEntity {
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "slideshow_id", nullable = false)
     private int slideshowId;
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "user_id", nullable = false)
     private int userId;

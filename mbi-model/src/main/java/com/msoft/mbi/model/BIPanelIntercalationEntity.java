@@ -11,12 +11,11 @@ import jakarta.persistence.*;
 @Table(name = "bi_panel_intercalation", schema = "biserver", catalog = "biserver")
 @IdClass(BIPanelIntercalationPK.class)
 public class BIPanelIntercalationEntity {
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+
     @Id
     @Column(name = "intercalation_id", nullable = false)
     private int intercalationId;
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "panel_id", nullable = false)
     private int panelId;
@@ -25,11 +24,11 @@ public class BIPanelIntercalationEntity {
     @Column(name = "sequence", nullable = false)
     private int sequence;
 
-    @ManyToOne
-    @JoinColumn(name = "intercalation_id", referencedColumnName = "id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "intercalation_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIIntercalationEntity biIntercalationByIntercalation;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "painel_id", referencedColumnName = "id", nullable = false)
     private BIPanelEntity biPanelByPanel;
 }

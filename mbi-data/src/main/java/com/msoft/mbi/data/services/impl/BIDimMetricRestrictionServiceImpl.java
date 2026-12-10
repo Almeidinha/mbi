@@ -17,18 +17,19 @@ public class BIDimMetricRestrictionServiceImpl implements BIDimMetricRestriction
 
     private final BIDimMetricRestrictionRepository repository;
     private final com.msoft.mbi.data.security.AccessPolicy access;
+    private final com.msoft.mbi.data.services.IndicatorRevision revisions;
 
     @Override
     public BIDimMetricRestrictionEntity save(BIDimMetricRestrictionEntity metricRestriction) {
         access.requireAdmin();
-        access.requireIndicator(metricRestriction.getIndicatorId(), true);
+        revisions.touch(metricRestriction.getIndicatorId());
         return this.repository.save(metricRestriction);
     }
 
     @Override
     public void delete(BIDimMetricRestrictionEntity entity) {
         access.requireAdmin();
-        access.requireIndicator(entity.getIndicatorId(), true);
+        revisions.touch(entity.getIndicatorId());
         this.repository.delete(entity);
     }
 
@@ -47,7 +48,7 @@ public class BIDimMetricRestrictionServiceImpl implements BIDimMetricRestriction
     @Override
     public void deleteAll(List<BIDimMetricRestrictionEntity> restrictionEntities) {
         access.requireAdmin();
-        restrictionEntities.forEach(entity -> access.requireIndicator(entity.getIndicatorId(), true));
+        restrictionEntities.stream().map(BIDimMetricRestrictionEntity::getIndicatorId).distinct().forEach(revisions::touch);
         this.repository.deleteByIndicatorIds(restrictionEntities.stream()
                 .map(BIDimMetricRestrictionEntity::getIndicatorId)
                 .collect(Collectors.toSet()));
@@ -56,21 +57,21 @@ public class BIDimMetricRestrictionServiceImpl implements BIDimMetricRestriction
     @Override
     public void deleteByIndicator(Integer indicatorId) {
         access.requireAdmin();
-        access.requireIndicator(indicatorId, true);
+        revisions.touch(indicatorId);
         this.repository.deleteByIndicatorId(indicatorId);
     }
 
     @Override
     public void deleteByMetric(Integer indicatorId, Integer metricId) {
         access.requireAdmin();
-        access.requireIndicator(indicatorId, true);
+        revisions.touch(indicatorId);
         this.repository.deleteByIndicatorIdAndMetricId(indicatorId, metricId);
     }
 
     @Override
     public void deleteByDimension(Integer indicatorId, Integer metricId, Integer dimensionId) {
         access.requireAdmin();
-        access.requireIndicator(indicatorId, true);
+        revisions.touch(indicatorId);
         this.repository.deleteByIndicatorIdAndMetricIdAndDimensionId(indicatorId, metricId, dimensionId);
     }
 

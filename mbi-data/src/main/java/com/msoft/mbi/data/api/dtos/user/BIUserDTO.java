@@ -16,6 +16,8 @@ import java.util.List;
 @NoArgsConstructor
 public class BIUserDTO extends BaseDTO {
 
+    private Long version;
+
     private Integer id;
 
     @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)

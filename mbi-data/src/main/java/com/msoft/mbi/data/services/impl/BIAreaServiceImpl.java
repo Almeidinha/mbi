@@ -31,18 +31,27 @@ public class BIAreaServiceImpl implements BIAreaService {
     @Override
     public BIAreaEntity save(BIAreaEntity biArea) {
         access.requireAdmin();
-        if (biArea.getId() != null) findById(biArea.getId());
+        if (biArea.getId() != null) {
+            BIAreaEntity current = findById(biArea.getId());
+            com.msoft.mbi.data.security.Versions.requireCurrent(biArea.getVersion(), current.getVersion());
+            biArea.setVersion(current.getVersion());
+        }
+        if (biArea.getId() == null && biArea.getVersion() != null) throw new IllegalArgumentException("New resources must not specify a version");
         biArea.setCompanyId(access.companyId());
-        return this.areaRepository.save(biArea);
+        return this.areaRepository.saveAndFlush(biArea);
     }
 
     @Override
     public BIAreaEntity update(Integer id, BIAreaEntity biArea) {
         biArea.setId(id);
         access.requireAdmin();
-        if (biArea.getId() != null) findById(biArea.getId());
+        if (biArea.getId() != null) {
+            BIAreaEntity current = findById(biArea.getId());
+            com.msoft.mbi.data.security.Versions.requireCurrent(biArea.getVersion(), current.getVersion());
+            biArea.setVersion(current.getVersion());
+        }
         biArea.setCompanyId(access.companyId());
-        return this.areaRepository.save(biArea);
+        return this.areaRepository.saveAndFlush(biArea);
     }
 
     @Override

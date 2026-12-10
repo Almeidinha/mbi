@@ -30,7 +30,7 @@ public class BIIntercalationEntity extends BaseEntity {
     @OneToMany(mappedBy = "biIntercalationByIntercalation")
     private Collection<BIPanelIntercalationEntity> biInterPanelsByIntercalation;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIUserEntity biUserByUser;
 

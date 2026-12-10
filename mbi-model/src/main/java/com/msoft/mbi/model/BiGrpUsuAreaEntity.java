@@ -7,11 +7,11 @@ import java.util.Objects;
 @Table(name = "bi_grp_usu_area", schema = "biserver", catalog = "biserver")
 @IdClass(BiGrpUsuAreaEntityPK.class)
 public class BiGrpUsuAreaEntity {
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+
     @Id
     @Column(name = "grupo_usuario", nullable = false)
     private int grupoUsuario;
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+
     @Id
     @Column(name = "area", nullable = false)
     private int area;

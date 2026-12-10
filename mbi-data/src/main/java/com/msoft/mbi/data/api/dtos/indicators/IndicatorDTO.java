@@ -14,6 +14,8 @@ import java.util.UUID;
 @NoArgsConstructor
 public class IndicatorDTO {
 
+    private Long version;
+
     private Integer code;
     private String name;
     private Integer areaCode;

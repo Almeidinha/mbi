@@ -12,14 +12,10 @@ import java.io.Serializable;
 @EqualsAndHashCode
 public class BIUserPanelPK implements Serializable {
 
-    @Column(name = "panel_id", nullable = false)
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+
     private int panelId;
 
-    @Column(name = "user_id", nullable = false)
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+
     private int userId;
 
 }

@@ -12,17 +12,15 @@ import java.math.BigDecimal;
 @Table(name = "bi_graph_alert", schema = "biserver", catalog = "biserver")
 @IdClass(BIGraphAlertPK.class)
 public class BIGraphAlertEntity {
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+
     @Id
     @Column(name = "indicator_id", nullable = false)
     private int indicatorId;
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "graph_id", nullable = false)
     private int graphId;
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "alert_id", nullable = false)
     private int alertId;
@@ -59,14 +57,14 @@ public class BIGraphAlertEntity {
     @Column(name = "position", length = 1)
     private String position;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumns({
-            @JoinColumn(name = "indicator_id", referencedColumnName = "indicator_id", nullable = false),
-            @JoinColumn(name = "graph_id", referencedColumnName = "graph_id", nullable = false)
+            @JoinColumn(name = "indicator_id", referencedColumnName = "indicator_id", nullable = false, insertable = false, updatable = false),
+            @JoinColumn(name = "graph_id", referencedColumnName = "graph_id", nullable = false, insertable = false, updatable = false)
     })
     private BIAnalysisGraphEntity biAnalysisGraph;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "indicator_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIIndEntity biIndByInd;
 

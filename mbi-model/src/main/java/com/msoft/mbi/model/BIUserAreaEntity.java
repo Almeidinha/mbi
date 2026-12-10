@@ -13,12 +13,10 @@ import java.util.Objects;
 @IdClass(BIUserAreaPK.class)
 public class BIUserAreaEntity {
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "user_id", nullable = false)
     private int userId;
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "area_id", nullable = false)
     private int areaId;

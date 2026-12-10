@@ -14,12 +14,10 @@ import java.sql.Time;
 @IdClass(BIUserPanelPK.class)
 public class BIUserPanelEntity {
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "panel_id", nullable = false)
     private int panelId;
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "user_id", nullable = false)
     private int userId;
@@ -30,12 +28,12 @@ public class BIUserPanelEntity {
     @Column(name = "last_access_hour", nullable = false, length = 8)
     private Time lastAccessHour;
 
-    @ManyToOne
-    @JoinColumn(name = "panel_id", referencedColumnName = "id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "panel_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIPanelEntity biPanelByPanel;
 
-    @ManyToOne
-    @JoinColumn(name = "user_id", referencedColumnName = "id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIUserEntity biUserByUser;
 
 }

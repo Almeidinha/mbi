@@ -13,4 +13,6 @@
            <where>password = '$2a$10$nTnlwFms8RJVeb8KroNAMeU1C3z259VXombRJEARgicUuCjDZVv/2'</where>
        </update>
    </changeSet>
+   <include file="/db/changelog/concurrency.xml"/>
+   <include file="/db/changelog/jpa-relations.xml"/>
 </databaseChangeLog>

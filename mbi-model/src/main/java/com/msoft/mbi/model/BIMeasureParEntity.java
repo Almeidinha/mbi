@@ -11,22 +11,19 @@ import jakarta.persistence.*;
 @Table(name = "bi_measure_par", schema = "biserver", catalog = "biserver")
 @IdClass(BIMeasureParPK.class)
 public class BIMeasureParEntity {
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+
     @Id
     @Column(name = "indicator_id", nullable = false)
     private int indicatorId;
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "graph_id", nullable = false)
     private int graphId;
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "field_id", nullable = false)
     private int fieldId;
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "sequence_value", nullable = false)
     private int sequenceValue;
@@ -47,14 +44,14 @@ public class BIMeasureParEntity {
     @Column(name = "font_size")
     private Integer fontSize;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumns({
-            @JoinColumn(name = "indicator_id", referencedColumnName = "indicator_id", nullable = false),
-            @JoinColumn(name = "graph_id", referencedColumnName = "graph_id", nullable = false)
+            @JoinColumn(name = "indicator_id", referencedColumnName = "indicator_id", nullable = false, insertable = false, updatable = false),
+            @JoinColumn(name = "graph_id", referencedColumnName = "graph_id", nullable = false, insertable = false, updatable = false)
     })
     private BIAnalysisGraphEntity biAnalysisGraph;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "indicator_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIIndEntity biIndByInd;
 

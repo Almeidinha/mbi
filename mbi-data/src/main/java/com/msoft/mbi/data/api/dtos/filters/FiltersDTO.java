@@ -9,6 +9,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class FiltersDTO {
 
+    private Long version;
+
     private DimensionFilterDTO dimensionFilter;
     private MetricFiltersDTO metricFilters;
     private MetricSqlFilterDTO metricSqlFilter;

@@ -9,6 +9,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class BIAnalysisFieldDTO {
 
+    private Long version;
+
     private BiAnalysisFieldIdDTO id = new BiAnalysisFieldIdDTO();
     private String name;
     private String title;

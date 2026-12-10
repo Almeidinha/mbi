@@ -33,6 +33,7 @@ public class FiltersServiceImpl implements FiltersService {
     private final IndicatorMapper indicatorMapper;
     private final FiltersMapper filtersMapper;
     private final FieldMapper fieldMapper;
+    private final com.msoft.mbi.data.services.IndicatorRevision revisions;
 
     @Override
     public FiltersDTO getFiltersDTO(Integer id) throws BIException {
@@ -41,7 +42,9 @@ public class FiltersServiceImpl implements FiltersService {
         com.msoft.mbi.data.query.ReportInputValidator.validateForMapping(dto);
         Indicator ind = this.indicatorMapper.dtoToIndicator(dto);
 
-        return this.filtersMapper.filterToDTO(ind.getFilters());
+        FiltersDTO result = this.filtersMapper.filterToDTO(ind.getFilters());
+        if (result != null) result.setVersion(dto.getVersion());
+        return result;
     }
 
     public FiltersDTO getFiltersDTOFromDTO(Integer id, IndicatorDTO dto) throws BIException {
@@ -52,7 +55,9 @@ public class FiltersServiceImpl implements FiltersService {
         com.msoft.mbi.data.query.ReportInputValidator.validateForMapping(dto);
         Indicator ind = this.indicatorMapper.dtoToIndicator(dto);
 
-        return this.filtersMapper.filterToDTO(ind.getFilters());
+        FiltersDTO result = this.filtersMapper.filterToDTO(ind.getFilters());
+        if (result != null) result.setVersion(dto.getVersion());
+        return result;
     }
 
     private void updateDimensionFilter(BIIndEntity entity, DimensionFilter dimensionFilter) {
@@ -97,12 +102,13 @@ public class FiltersServiceImpl implements FiltersService {
     @Override
     public void updateIndFilters(Integer id, FiltersDTO dto) {
         access.requireAdmin();
-        access.requireIndicator(id, true);
+        BIIndEntity current = access.requireIndicator(id, true);
+        if (dto != null) com.msoft.mbi.data.security.Versions.requireCurrent(dto.getVersion(), current.getVersion());
         com.msoft.mbi.data.query.ReportInputValidator.validateFilters(dto);
         Filters filters = this.filtersMapper.dtoToFilter(dto);
 
         if (filters != null) {
-            BIIndEntity entity = this.indService.findById(id);
+            BIIndEntity entity = revisions.touch(id);
 
             updateDimensionFilter(entity, filters.getDimensionFilter());
             updateMetricFilters(entity, filters.getMetricFilters());
@@ -130,7 +136,9 @@ public class FiltersServiceImpl implements FiltersService {
                 filterBuilderInput.getLink(),
                 filterBuilderInput.getConnector());
 
-        return this.filtersMapper.filterToDTO(filters);
+        FiltersDTO result = this.filtersMapper.filterToDTO(filters);
+        if (result != null) result.setVersion(filterBuilderInput.getFilters().getVersion());
+        return result;
     }
 
     @Override
@@ -142,7 +150,9 @@ public class FiltersServiceImpl implements FiltersService {
         try {
             Field field = fieldMapper.dtoToField(input.getField());
             builder.removeFilterByLink(filters, null, field, input);
-            return this.filtersMapper.filterToDTO(filters);
+            FiltersDTO result = this.filtersMapper.filterToDTO(filters);
+            if (result != null) result.setVersion(input.getFilters().getVersion());
+            return result;
         } catch (BIException | IndexOutOfBoundsException exception) {
             throw new IllegalArgumentException("Invalid filter", exception);
         }

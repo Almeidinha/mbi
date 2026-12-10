@@ -12,17 +12,14 @@ import jakarta.persistence.*;
 @IdClass(BIGraphFieldAnalysisPK.class)
 public class BIGraphFieldAnalysisEntity {
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "indicator_id", nullable = false)
     private int indicatorId;
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "graph_id", nullable = false)
     private int graphId;
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "graph_field_id", nullable = false)
     private int graphFieldId;
@@ -115,10 +112,10 @@ public class BIGraphFieldAnalysisEntity {
     @Column(name = "is_drill_down")
     private boolean isDrillDown;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumns({
-            @JoinColumn(name = "indicator_id", referencedColumnName = "indicator_id", nullable = false),
-            @JoinColumn(name = "graph_id", referencedColumnName = "graph_id", nullable = false)
+            @JoinColumn(name = "indicator_id", referencedColumnName = "indicator_id", nullable = false, insertable = false, updatable = false),
+            @JoinColumn(name = "graph_id", referencedColumnName = "graph_id", nullable = false, insertable = false, updatable = false)
     })
     private BIAnalysisGraphEntity biAnalysisGraph;
 

@@ -17,6 +17,11 @@ import java.util.List;
 @Table(name = "bi_user_group", schema = "biserver", catalog = "biserver")
 public class BIUserGroupEntity extends BaseEntity {
 
+    @jakarta.persistence.Version
+    @jakarta.persistence.Column(name = "row_version", nullable = false)
+    private Long version;
+
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", unique = true, nullable = false)
@@ -77,8 +82,11 @@ public class BIUserGroupEntity extends BaseEntity {
         if (this.biCompanies == null) {
             this.biCompanies = new ArrayList<>();
         }
-        entity.setBiUserGroups(new ArrayList<>(List.of(this)));
-        this.biCompanies.add(entity);
+        if (entity.getBiUserGroups() == null) entity.setBiUserGroups(new ArrayList<>());
+        if (this.biCompanies.stream().noneMatch(company -> company == entity
+                || (entity.getId() != null && entity.getId().equals(company.getId())))) this.biCompanies.add(entity);
+        if (entity.getBiUserGroups().stream().noneMatch(group -> group == this
+                || (getId() != null && getId().equals(group.getId())))) entity.getBiUserGroups().add(this);
 
     }
 

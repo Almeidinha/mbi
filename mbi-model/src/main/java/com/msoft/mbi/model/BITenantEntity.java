@@ -17,6 +17,11 @@ import java.util.UUID;
 @Table(name = "bi_tenants")
 public class BITenantEntity {
 
+    @jakarta.persistence.Version
+    @jakarta.persistence.Column(name = "row_version", nullable = false)
+    private Long version;
+
+
     @Null(groups = OnPut.class)
     @JsonProperty("tenantId")
     @Id

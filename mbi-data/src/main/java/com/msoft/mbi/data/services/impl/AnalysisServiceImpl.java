@@ -29,6 +29,8 @@ public class AnalysisServiceImpl implements AnalysisService {
     private final BIUserIndService userIndService;
     private final BIUserGroupIndService userGroupIndService;
     private final BIIndService indService;
+    private final AnalysisFieldIdentifiers fieldIdentifiers;
+    private final com.msoft.mbi.data.services.IndicatorRevision revisions;
     private final ObjectMapper objectMapper;
 
     private final com.msoft.mbi.data.query.ReportExecutor reportExecutor;
@@ -45,6 +47,7 @@ public class AnalysisServiceImpl implements AnalysisService {
         access.requireAdmin();
         validateInput(analysisInput);
         if (analysisInput.getId() != null) throw new IllegalArgumentException("New analyses must not specify an id");
+        if (analysisInput.getVersion() != null) throw new IllegalArgumentException("New resources must not specify a version");
         access.requireConnection(UUID.fromString(tenantId));
         areaService.findById(analysisInput.getBiAreaByArea().getId());
         if (analysisInput.getPermissions() == null) analysisInput.setPermissions(List.of());
@@ -58,6 +61,7 @@ public class AnalysisServiceImpl implements AnalysisService {
 
         List<BIAnalysisFieldEntity> fields = this.buildEntityFieldsFromFieldDto(analysisInput.getFields());
 
+        fieldIdentifiers.assignForNewIndicator(fields);
         fields.forEach(biIndEntity::addField);
 
         BIIndEntity savedEntity = this.indService.save(biIndEntity);
@@ -75,6 +79,8 @@ public class AnalysisServiceImpl implements AnalysisService {
         access.requireIndicator(id, true);
         validateInput(analysisInput);
         BIIndEntity biIndEntity = this.indService.findById(id);
+        com.msoft.mbi.data.security.Versions.requireCurrent(analysisInput.getVersion(), biIndEntity.getVersion());
+        revisions.touch(id);
 
         int currentUserId = this.userService.getCurrentUserId();
         biIndEntity.setLastUpdatedUser(currentUserId);
@@ -187,7 +193,7 @@ public class AnalysisServiceImpl implements AnalysisService {
 
         return BIIndEntity.builder()
                 .companyIdByCompany(BICompanyEntity.builder().id(companyId).build())
-                .biAreaByArea(BIAreaEntity.builder().id(analysisInput.getBiAreaByArea().getId()).build())
+                .biAreaByArea(areaService.findById(analysisInput.getBiAreaByArea().getId()))
                 .name(analysisInput.getName())
                 .connectionId(UUID.fromString(analysisInput.getConnectionId()))
                 .tableType(analysisInput.getTableType())

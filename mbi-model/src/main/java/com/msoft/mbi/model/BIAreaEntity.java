@@ -12,6 +12,11 @@ import lombok.*;
 @Table(name = "bi_area", schema = "biserver", catalog = "biserver")
 public class BIAreaEntity extends BaseEntity {
 
+    @jakarta.persistence.Version
+    @jakarta.persistence.Column(name = "row_version", nullable = false)
+    private Long version;
+
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", unique = true, nullable = false)

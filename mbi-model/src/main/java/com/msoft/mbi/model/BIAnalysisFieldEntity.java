@@ -21,6 +21,11 @@ import java.util.Collection;
 )
 public class BIAnalysisFieldEntity implements Serializable {
 
+    @jakarta.persistence.Version
+    @jakarta.persistence.Column(name = "row_version", nullable = false)
+    private Long version;
+
+
     @Serial
     private static final long serialVersionUID = 1L;
 

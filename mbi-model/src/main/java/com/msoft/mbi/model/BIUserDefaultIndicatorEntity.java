@@ -13,21 +13,20 @@ import jakarta.persistence.*;
 @Table(name = "bi_user_default_indicator", schema = "biserver", catalog = "biserver")
 @IdClass(BIUserDefaultIndicatorPK.class)
 public class BIUserDefaultIndicatorEntity {
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+
     @Id
     @Column(name = "user_id", nullable = false)
     private int userId;
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "indicator_id", nullable = false)
     private int indicatorId;
 
-    @ManyToOne
-    @JoinColumn(name = "user_id", referencedColumnName = "id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIUserEntity biUserByUser;
 
-    @ManyToOne
-    @JoinColumn(name = "indicator_id", referencedColumnName = "id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "indicator_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIIndEntity biIndByInd;
 }

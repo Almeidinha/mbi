@@ -19,4 +19,6 @@ public interface BIUserRepository extends JpaRepository<BIUserEntity, Long> {
     Optional<BIUserSummary> findUserSummaryByEmail(String email);
 
     java.util.List<BIUserEntity> findByBiCompany_Id(Integer companyId);
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"biCompany", "biUserGroupByUserGroup"})
+    org.springframework.data.domain.Page<BIUserEntity> findByBiCompany_Id(Integer companyId, org.springframework.data.domain.Pageable pageable);
 }

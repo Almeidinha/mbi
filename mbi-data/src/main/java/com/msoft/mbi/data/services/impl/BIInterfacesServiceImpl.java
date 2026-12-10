@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
 @Service
+@org.springframework.transaction.annotation.Transactional(readOnly = true)
 public class BIInterfacesServiceImpl implements BIInterfacesService {
 
     private final BIInterfacesRepository biInterfacesRepository;

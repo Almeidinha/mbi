@@ -13,12 +13,10 @@ import java.util.Collection;
 @IdClass(BIRestrictionPK.class)
 public class BIRestrictionEntity {
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "indicator_id", nullable = false)
     private int indicatorId;
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "restriction_id", nullable = false)
     private int restrictionId;
@@ -37,8 +35,8 @@ public class BIRestrictionEntity {
     @OneToMany(mappedBy = "biRestriction")
     private Collection<BIUserRestrictionEntity> biUserRestriction;
 
-    @ManyToOne
-    @JoinColumn(name = "indicator_id", referencedColumnName = "id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "indicator_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIIndEntity biIndByInd;
 
 }

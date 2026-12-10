@@ -15,7 +15,6 @@ import java.util.Collection;
 public class BIAnalysisGraphEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
     @Column(name = "graph_id", nullable = false)
     private int graphId;
 
@@ -48,14 +47,14 @@ public class BIAnalysisGraphEntity {
     @OneToMany(mappedBy = "biAnalysisGraph")
     private Collection<BIGraphFieldAnalysisEntity> biGraphFieldAnalysis;
 
-    @OneToOne(mappedBy = "biAnalysisGraph")
+    @OneToOne(mappedBy = "biAnalysisGraph", fetch = FetchType.LAZY)
     private BIAnalysisGraphDimFilterEntity biAnalysisGraphDimFilter;
 
-    @OneToOne(mappedBy = "biAnalysisGraph")
+    @OneToOne(mappedBy = "biAnalysisGraph", fetch = FetchType.LAZY)
     private BIAnalysisGraphMetFilterEntity biAnalysisGraphMetFilter;
 
-    @ManyToOne
-    @JoinColumn(name = "indicator_id", referencedColumnName = "id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "indicator_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIIndEntity biIndByInd;
 
     @OneToMany(mappedBy = "biAnalysisGraph")

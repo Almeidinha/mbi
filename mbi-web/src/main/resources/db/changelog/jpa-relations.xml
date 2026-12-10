@@ -1,0 +1,829 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="jpa-relations-preflight" author="mbi">
+        <preConditions onFail="HALT" onError="HALT" onFailMessage="JPA relation migration stopped: orphaned or cross-company relationships exist. No records will be deleted or reassigned. See docs/MAINTENANCE.md migration diagnostics.">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_access_restriction_interface` b WHERE b.`user_group_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_user_group` p WHERE p.`id` = b.`user_group_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_analysis_graph_dim_filter` b WHERE b.`graph_id` IS NOT NULL AND b.`indicator_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_analysis_graph` p WHERE p.`graph_id` = b.`graph_id` AND p.`indicator_id` = b.`indicator_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_analysis_graph_met_filter` b WHERE b.`graph_id` IS NOT NULL AND b.`indicator_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_analysis_graph` p WHERE p.`graph_id` = b.`graph_id` AND p.`indicator_id` = b.`indicator_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_analysis_graph` b WHERE b.`bi_analysis_graph_dim_filter_indicator_id` IS NOT NULL AND b.`bi_analysis_graph_dim_filter_graph_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_analysis_graph_dim_filter` p WHERE p.`indicator_id` = b.`bi_analysis_graph_dim_filter_indicator_id` AND p.`graph_id` = b.`bi_analysis_graph_dim_filter_graph_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_analysis_graph` b WHERE b.`bi_analysis_graph_met_filter_indicator_id` IS NOT NULL AND b.`bi_analysis_graph_met_filter_graph_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_analysis_graph_met_filter` p WHERE p.`indicator_id` = b.`bi_analysis_graph_met_filter_indicator_id` AND p.`graph_id` = b.`bi_analysis_graph_met_filter_graph_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_analysis_parameter` b WHERE b.`indicator_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_ind` p WHERE p.`id` = b.`indicator_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_analysis_user_access` b WHERE b.`indicator_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_ind` p WHERE p.`id` = b.`indicator_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_cnf_graph_ind` b WHERE b.`indicator_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_ind` p WHERE p.`id` = b.`indicator_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_documents_indicator` b WHERE b.`indicator_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_ind` p WHERE p.`id` = b.`indicator_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_graph_alert` b WHERE b.`graph_id` IS NOT NULL AND b.`indicator_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_analysis_graph` p WHERE p.`graph_id` = b.`graph_id` AND p.`indicator_id` = b.`indicator_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_graph_alert` b WHERE b.`indicator_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_ind` p WHERE p.`id` = b.`indicator_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_graph_field_analysis` b WHERE b.`graph_id` IS NOT NULL AND b.`indicator_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_analysis_graph` p WHERE p.`graph_id` = b.`graph_id` AND p.`indicator_id` = b.`indicator_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_graph_par` b WHERE b.`graph_id` IS NOT NULL AND b.`indicator_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_analysis_graph` p WHERE p.`graph_id` = b.`graph_id` AND p.`indicator_id` = b.`indicator_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_group_rule` b WHERE b.`rule_type_id` IS NOT NULL AND b.`rule_type_action_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_rule_type_action` p WHERE p.`rule_type_id` = b.`rule_type_id` AND p.`rule_type_action_id` = b.`rule_type_action_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_group_rule` b WHERE b.`user_group_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_user_group` p WHERE p.`id` = b.`user_group_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_measure_par` b WHERE b.`graph_id` IS NOT NULL AND b.`indicator_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_analysis_graph` p WHERE p.`graph_id` = b.`graph_id` AND p.`indicator_id` = b.`indicator_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_measure_par` b WHERE b.`indicator_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_ind` p WHERE p.`id` = b.`indicator_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_panel_indicator` b WHERE b.`indicator_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_ind` p WHERE p.`id` = b.`indicator_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_panel_intercalation` b WHERE b.`intercalation_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_intercalation` p WHERE p.`id` = b.`intercalation_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_panel_user` b WHERE b.`panel_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_panel` p WHERE p.`id` = b.`panel_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_restriction` b WHERE b.`indicator_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_ind` p WHERE p.`id` = b.`indicator_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_rule_type_action` b WHERE b.`rule_type_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_rule_type` p WHERE p.`id` = b.`rule_type_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_user_default_indicator` b WHERE b.`user_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_user` p WHERE p.`id` = b.`user_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_user_default_panel` b WHERE b.`user_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_user` p WHERE p.`id` = b.`user_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_user_documents` b WHERE b.`document_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_documents` p WHERE p.`id` = b.`document_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_user_group_default_panel` b WHERE b.`user_group_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_user_group` p WHERE p.`id` = b.`user_group_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_user_group_interface` b WHERE b.`user_group_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_user_group` p WHERE p.`id` = b.`user_group_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_user_group_panel` b WHERE b.`panel_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_panel` p WHERE p.`id` = b.`panel_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_user_group_restriction` b WHERE b.`indicator_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_ind` p WHERE p.`id` = b.`indicator_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_user_group_restriction` b WHERE b.`indicator_id` IS NOT NULL AND b.`restriction_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_restriction` p WHERE p.`indicator_id` = b.`indicator_id` AND p.`restriction_id` = b.`restriction_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_user_group_slideshow_default` b WHERE b.`user_group_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_user_group` p WHERE p.`id` = b.`user_group_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_user_interface` b WHERE b.`user_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_user` p WHERE p.`id` = b.`user_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_user_panel` b WHERE b.`panel_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_panel` p WHERE p.`id` = b.`panel_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_user_restriction` b WHERE b.`indicator_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_ind` p WHERE p.`id` = b.`indicator_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_user_restriction` b WHERE b.`indicator_id` IS NOT NULL AND b.`restriction_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_restriction` p WHERE p.`indicator_id` = b.`indicator_id` AND p.`restriction_id` = b.`restriction_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_user_rule` b WHERE b.`rule_type_id` IS NOT NULL AND b.`rule_type_action_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_rule_type_action` p WHERE p.`rule_type_id` = b.`rule_type_id` AND p.`rule_type_action_id` = b.`rule_type_action_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_user_rule` b WHERE b.`user_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_user` p WHERE p.`id` = b.`user_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM `bi_user_slideshow_default` b WHERE b.`user_id` IS NOT NULL AND NOT EXISTS (SELECT 1 FROM `bi_user` p WHERE p.`id` = b.`user_id`)</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM bi_ind i LEFT JOIN bi_tenants t ON t.id=i.connection_id WHERE t.id IS NULL OR t.company_id != i.company_id</sqlCheck>
+        </preConditions>
+        <sql>SELECT 1</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_ACCESS_RESTRICTION_INTERFACE_ON_USER_GROUP" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_ACCESS_RESTRICTION_INTERFACE_ON_USER_GROUP" foreignKeyTableName="bi_access_restriction_interface" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_access_restriction_interface" constraintName="FK_BI_ACCESS_RESTRICTION_INTERFACE_ON_USER_GROUP" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_ANALYSIS_GRAPH_DIM_FILTER_ON_GRIDINID" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_ANALYSIS_GRAPH_DIM_FILTER_ON_GRIDINID" foreignKeyTableName="bi_analysis_graph_dim_filter" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_analysis_graph_dim_filter" constraintName="FK_BI_ANALYSIS_GRAPH_DIM_FILTER_ON_GRIDINID" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_ANALYSIS_GRAPH_MET_FILTER_ON_GRIDINID" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_ANALYSIS_GRAPH_MET_FILTER_ON_GRIDINID" foreignKeyTableName="bi_analysis_graph_met_filter" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_analysis_graph_met_filter" constraintName="FK_BI_ANALYSIS_GRAPH_MET_FILTER_ON_GRIDINID" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_ANALYSIS_GRAPH_ON_BIINIDBIGRID" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_ANALYSIS_GRAPH_ON_BIINIDBIGRID" foreignKeyTableName="bi_analysis_graph" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_analysis_graph" constraintName="FK_BI_ANALYSIS_GRAPH_ON_BIINIDBIGRID" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_ANALYSIS_GRAPH_ON_BIINIDBIGRIDE3TSWN" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_ANALYSIS_GRAPH_ON_BIINIDBIGRIDE3TSWN" foreignKeyTableName="bi_analysis_graph" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_analysis_graph" constraintName="FK_BI_ANALYSIS_GRAPH_ON_BIINIDBIGRIDE3TSWN" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_ANALYSIS_PARAMETER_ON_INDICATOR" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_ANALYSIS_PARAMETER_ON_INDICATOR" foreignKeyTableName="bi_analysis_parameter" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_analysis_parameter" constraintName="FK_BI_ANALYSIS_PARAMETER_ON_INDICATOR" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_ANALYSIS_USER_ACCESS_ON_INDICATOR" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_ANALYSIS_USER_ACCESS_ON_INDICATOR" foreignKeyTableName="bi_analysis_user_access" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_analysis_user_access" constraintName="FK_BI_ANALYSIS_USER_ACCESS_ON_INDICATOR" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_CNF_GRAPH_IND_ON_INDICATOR" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_CNF_GRAPH_IND_ON_INDICATOR" foreignKeyTableName="bi_cnf_graph_ind" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_cnf_graph_ind" constraintName="FK_BI_CNF_GRAPH_IND_ON_INDICATOR" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_DOCUMENTS_INDICATOR_ON_INDICATOR" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_DOCUMENTS_INDICATOR_ON_INDICATOR" foreignKeyTableName="bi_documents_indicator" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_documents_indicator" constraintName="FK_BI_DOCUMENTS_INDICATOR_ON_INDICATOR" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_GRAPH_ALERT_ON_GRIDINID" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_GRAPH_ALERT_ON_GRIDINID" foreignKeyTableName="bi_graph_alert" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_graph_alert" constraintName="FK_BI_GRAPH_ALERT_ON_GRIDINID" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_GRAPH_ALERT_ON_INDICATOR" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_GRAPH_ALERT_ON_INDICATOR" foreignKeyTableName="bi_graph_alert" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_graph_alert" constraintName="FK_BI_GRAPH_ALERT_ON_INDICATOR" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_GRAPH_FIELD_ANALYSIS_ON_GRIDINID" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_GRAPH_FIELD_ANALYSIS_ON_GRIDINID" foreignKeyTableName="bi_graph_field_analysis" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_graph_field_analysis" constraintName="FK_BI_GRAPH_FIELD_ANALYSIS_ON_GRIDINID" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_GRAPH_PAR_ON_GRIDINID" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_GRAPH_PAR_ON_GRIDINID" foreignKeyTableName="bi_graph_par" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_graph_par" constraintName="FK_BI_GRAPH_PAR_ON_GRIDINID" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_GROUP_RULE_ON_RUTYIDRUTYACID" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_GROUP_RULE_ON_RUTYIDRUTYACID" foreignKeyTableName="bi_group_rule" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_group_rule" constraintName="FK_BI_GROUP_RULE_ON_RUTYIDRUTYACID" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_GROUP_RULE_ON_USER_GROUP" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_GROUP_RULE_ON_USER_GROUP" foreignKeyTableName="bi_group_rule" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_group_rule" constraintName="FK_BI_GROUP_RULE_ON_USER_GROUP" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_MEASURE_PAR_ON_GRIDINID" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_MEASURE_PAR_ON_GRIDINID" foreignKeyTableName="bi_measure_par" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_measure_par" constraintName="FK_BI_MEASURE_PAR_ON_GRIDINID" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_MEASURE_PAR_ON_INDICATOR" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_MEASURE_PAR_ON_INDICATOR" foreignKeyTableName="bi_measure_par" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_measure_par" constraintName="FK_BI_MEASURE_PAR_ON_INDICATOR" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_PANEL_INDICATOR_ON_INDICATOR" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_PANEL_INDICATOR_ON_INDICATOR" foreignKeyTableName="bi_panel_indicator" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_panel_indicator" constraintName="FK_BI_PANEL_INDICATOR_ON_INDICATOR" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_PANEL_INTERCALATION_ON_INTERCALATION" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_PANEL_INTERCALATION_ON_INTERCALATION" foreignKeyTableName="bi_panel_intercalation" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_panel_intercalation" constraintName="FK_BI_PANEL_INTERCALATION_ON_INTERCALATION" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_PANEL_USER_ON_PANEL" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_PANEL_USER_ON_PANEL" foreignKeyTableName="bi_panel_user" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_panel_user" constraintName="FK_BI_PANEL_USER_ON_PANEL" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_RESTRICTION_ON_INDICATOR" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_RESTRICTION_ON_INDICATOR" foreignKeyTableName="bi_restriction" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_restriction" constraintName="FK_BI_RESTRICTION_ON_INDICATOR" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_RULE_TYPE_ACTION_ON_RULE_TYPE" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_RULE_TYPE_ACTION_ON_RULE_TYPE" foreignKeyTableName="bi_rule_type_action" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_rule_type_action" constraintName="FK_BI_RULE_TYPE_ACTION_ON_RULE_TYPE" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_USER_DEFAULT_INDICATOR_ON_USER" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_DEFAULT_INDICATOR_ON_USER" foreignKeyTableName="bi_user_default_indicator" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_user_default_indicator" constraintName="FK_BI_USER_DEFAULT_INDICATOR_ON_USER" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_USER_DEFAULT_PANEL_ON_USER" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_DEFAULT_PANEL_ON_USER" foreignKeyTableName="bi_user_default_panel" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_user_default_panel" constraintName="FK_BI_USER_DEFAULT_PANEL_ON_USER" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_USER_DOCUMENTS_ON_DOCUMENT" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_DOCUMENTS_ON_DOCUMENT" foreignKeyTableName="bi_user_documents" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_user_documents" constraintName="FK_BI_USER_DOCUMENTS_ON_DOCUMENT" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_USER_GROUP_DEFAULT_PANEL_ON_USER_GROUP" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_GROUP_DEFAULT_PANEL_ON_USER_GROUP" foreignKeyTableName="bi_user_group_default_panel" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_user_group_default_panel" constraintName="FK_BI_USER_GROUP_DEFAULT_PANEL_ON_USER_GROUP" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_USER_GROUP_INTERFACE_ON_USER_GROUP" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_GROUP_INTERFACE_ON_USER_GROUP" foreignKeyTableName="bi_user_group_interface" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_user_group_interface" constraintName="FK_BI_USER_GROUP_INTERFACE_ON_USER_GROUP" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_USER_GROUP_PANEL_ON_PANEL" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_GROUP_PANEL_ON_PANEL" foreignKeyTableName="bi_user_group_panel" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_user_group_panel" constraintName="FK_BI_USER_GROUP_PANEL_ON_PANEL" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_USER_GROUP_RESTRICTION_ON_INDICATOR" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_GROUP_RESTRICTION_ON_INDICATOR" foreignKeyTableName="bi_user_group_restriction" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_user_group_restriction" constraintName="FK_BI_USER_GROUP_RESTRICTION_ON_INDICATOR" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_USER_GROUP_RESTRICTION_ON_INIDREID" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_GROUP_RESTRICTION_ON_INIDREID" foreignKeyTableName="bi_user_group_restriction" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_user_group_restriction" constraintName="FK_BI_USER_GROUP_RESTRICTION_ON_INIDREID" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_USER_GROUP_SLIDESHOW_DEFAULT_ON_USER_GROUP" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_GROUP_SLIDESHOW_DEFAULT_ON_USER_GROUP" foreignKeyTableName="bi_user_group_slideshow_default" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_user_group_slideshow_default" constraintName="FK_BI_USER_GROUP_SLIDESHOW_DEFAULT_ON_USER_GROUP" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_USER_INTERFACE_ON_USER" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_INTERFACE_ON_USER" foreignKeyTableName="bi_user_interface" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_user_interface" constraintName="FK_BI_USER_INTERFACE_ON_USER" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_USER_PANEL_ON_PANEL" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_PANEL_ON_PANEL" foreignKeyTableName="bi_user_panel" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_user_panel" constraintName="FK_BI_USER_PANEL_ON_PANEL" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_USER_RESTRICTION_ON_INDICATOR" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_RESTRICTION_ON_INDICATOR" foreignKeyTableName="bi_user_restriction" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_user_restriction" constraintName="FK_BI_USER_RESTRICTION_ON_INDICATOR" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_USER_RESTRICTION_ON_INIDREID" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_RESTRICTION_ON_INIDREID" foreignKeyTableName="bi_user_restriction" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_user_restriction" constraintName="FK_BI_USER_RESTRICTION_ON_INIDREID" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_USER_RULE_ON_RUTYIDRUTYACID" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_RULE_ON_RUTYIDRUTYACID" foreignKeyTableName="bi_user_rule" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_user_rule" constraintName="FK_BI_USER_RULE_ON_RUTYIDRUTYACID" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_USER_RULE_ON_USER" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_RULE_ON_USER" foreignKeyTableName="bi_user_rule" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_user_rule" constraintName="FK_BI_USER_RULE_ON_USER" />
+    </changeSet>
+    <changeSet id="jpa-relations-drop-FK_BI_USER_SLIDESHOW_DEFAULT_ON_USER" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_SLIDESHOW_DEFAULT_ON_USER" foreignKeyTableName="bi_user_slideshow_default" />
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="bi_user_slideshow_default" constraintName="FK_BI_USER_SLIDESHOW_DEFAULT_ON_USER" />
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_comments-id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_comments' AND column_name='id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_comments` MODIFY COLUMN `id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_graph_field_analysis-indicator_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_graph_field_analysis' AND column_name='indicator_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_graph_field_analysis` MODIFY COLUMN `indicator_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_user_area-user_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_user_area' AND column_name='user_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_user_area` MODIFY COLUMN `user_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_user_interface-user_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_user_interface' AND column_name='user_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_user_interface` MODIFY COLUMN `user_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_analysis_user_access-indicator_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_analysis_user_access' AND column_name='indicator_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_analysis_user_access` MODIFY COLUMN `indicator_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_cnf_graph_ind-indicator_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_cnf_graph_ind' AND column_name='indicator_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_cnf_graph_ind` MODIFY COLUMN `indicator_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_panel_indicator-indicator_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_panel_indicator' AND column_name='indicator_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_panel_indicator` MODIFY COLUMN `indicator_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_analysis_graph_met_filter-indicator_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_analysis_graph_met_filter' AND column_name='indicator_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_analysis_graph_met_filter` MODIFY COLUMN `indicator_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_user_group_panel-panel_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_user_group_panel' AND column_name='panel_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_user_group_panel` MODIFY COLUMN `panel_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_user_group_default_panel-user_group_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_user_group_default_panel' AND column_name='user_group_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_user_group_default_panel` MODIFY COLUMN `user_group_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_panel_intercalation-intercalation_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_panel_intercalation' AND column_name='intercalation_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_panel_intercalation` MODIFY COLUMN `intercalation_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_user_slideshow-slideshow_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_user_slideshow' AND column_name='slideshow_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_user_slideshow` MODIFY COLUMN `slideshow_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_user_group_restriction-indicator_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_user_group_restriction' AND column_name='indicator_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_user_group_restriction` MODIFY COLUMN `indicator_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_user_portlets-user_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_user_portlets' AND column_name='user_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_user_portlets` MODIFY COLUMN `user_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_restriction-indicator_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_restriction' AND column_name='indicator_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_restriction` MODIFY COLUMN `indicator_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_access_restriction_interface-user_group_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_access_restriction_interface' AND column_name='user_group_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_access_restriction_interface` MODIFY COLUMN `user_group_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_grp_usu_area-grupo_usuario" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_grp_usu_area' AND column_name='grupo_usuario' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_grp_usu_area` MODIFY COLUMN `grupo_usuario` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_rule_type_action-rule_type_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_rule_type_action' AND column_name='rule_type_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_rule_type_action` MODIFY COLUMN `rule_type_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_user_default_panel-user_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_user_default_panel' AND column_name='user_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_user_default_panel` MODIFY COLUMN `user_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_user_rule-user_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_user_rule' AND column_name='user_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_user_rule` MODIFY COLUMN `user_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_user_group_interface-user_group_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_user_group_interface' AND column_name='user_group_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_user_group_interface` MODIFY COLUMN `user_group_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_slideshow_painel-slideshow" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_slideshow_painel' AND column_name='slideshow' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_slideshow_painel` MODIFY COLUMN `slideshow` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_user_panel-panel_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_user_panel' AND column_name='panel_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_user_panel` MODIFY COLUMN `panel_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_measure_par-indicator_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_measure_par' AND column_name='indicator_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_measure_par` MODIFY COLUMN `indicator_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_graph_par-indicator_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_graph_par' AND column_name='indicator_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_graph_par` MODIFY COLUMN `indicator_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_user_documents-document_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_user_documents' AND column_name='document_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_user_documents` MODIFY COLUMN `document_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_user_default_indicator-user_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_user_default_indicator' AND column_name='user_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_user_default_indicator` MODIFY COLUMN `user_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_user_restriction-indicator_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_user_restriction' AND column_name='indicator_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_user_restriction` MODIFY COLUMN `indicator_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_grupo_usuario_slideshow-slideshow" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_grupo_usuario_slideshow' AND column_name='slideshow' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_grupo_usuario_slideshow` MODIFY COLUMN `slideshow` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_user_group_slideshow_default-user_group_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_user_group_slideshow_default' AND column_name='user_group_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_user_group_slideshow_default` MODIFY COLUMN `user_group_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_user_slideshow_default-user_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_user_slideshow_default' AND column_name='user_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_user_slideshow_default` MODIFY COLUMN `user_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_panel_user-panel_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_panel_user' AND column_name='panel_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_panel_user` MODIFY COLUMN `panel_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_documents_indicator-indicator_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_documents_indicator' AND column_name='indicator_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_documents_indicator` MODIFY COLUMN `indicator_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_analysis_graph_dim_filter-indicator_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_analysis_graph_dim_filter' AND column_name='indicator_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_analysis_graph_dim_filter` MODIFY COLUMN `indicator_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_group_rule-user_group_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_group_rule' AND column_name='user_group_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_group_rule` MODIFY COLUMN `user_group_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_graph_alert-indicator_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_graph_alert' AND column_name='indicator_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_graph_alert` MODIFY COLUMN `indicator_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-assigned-bi_analysis_parameter-indicator_id" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bi_analysis_parameter' AND column_name='indicator_id' AND extra LIKE '%auto_increment%'</sqlCheck>
+        </preConditions>
+        <sql>ALTER TABLE `bi_analysis_parameter` MODIFY COLUMN `indicator_id` INT NOT NULL</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_ACCESS_RESTRICTION_INTERFACE_ON_USER_GROUP" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_ACCESS_RESTRICTION_INTERFACE_ON_USER_GROUP" foreignKeyTableName="bi_access_restriction_interface" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="user_group_id" baseTableName="bi_access_restriction_interface" baseTableSchemaName="biserver" constraintName="FK_BI_ACCESS_RESTRICTION_INTERFACE_ON_USER_GROUP" referencedColumnNames="id" referencedTableName="bi_user_group" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_ANALYSIS_GRAPH_DIM_FILTER_ON_GRIDINID" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_ANALYSIS_GRAPH_DIM_FILTER_ON_GRIDINID" foreignKeyTableName="bi_analysis_graph_dim_filter" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="graph_id,indicator_id" baseTableName="bi_analysis_graph_dim_filter" baseTableSchemaName="biserver" constraintName="FK_BI_ANALYSIS_GRAPH_DIM_FILTER_ON_GRIDINID" referencedColumnNames="graph_id,indicator_id" referencedTableName="bi_analysis_graph" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_ANALYSIS_GRAPH_MET_FILTER_ON_GRIDINID" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_ANALYSIS_GRAPH_MET_FILTER_ON_GRIDINID" foreignKeyTableName="bi_analysis_graph_met_filter" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="graph_id,indicator_id" baseTableName="bi_analysis_graph_met_filter" baseTableSchemaName="biserver" constraintName="FK_BI_ANALYSIS_GRAPH_MET_FILTER_ON_GRIDINID" referencedColumnNames="graph_id,indicator_id" referencedTableName="bi_analysis_graph" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_ANALYSIS_GRAPH_ON_BIINIDBIGRID" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_ANALYSIS_GRAPH_ON_BIINIDBIGRID" foreignKeyTableName="bi_analysis_graph" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="bi_analysis_graph_dim_filter_indicator_id,bi_analysis_graph_dim_filter_graph_id" baseTableName="bi_analysis_graph" baseTableSchemaName="biserver" constraintName="FK_BI_ANALYSIS_GRAPH_ON_BIINIDBIGRID" referencedColumnNames="indicator_id,graph_id" referencedTableName="bi_analysis_graph_dim_filter" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_ANALYSIS_GRAPH_ON_BIINIDBIGRIDE3TSWN" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_ANALYSIS_GRAPH_ON_BIINIDBIGRIDE3TSWN" foreignKeyTableName="bi_analysis_graph" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="bi_analysis_graph_met_filter_indicator_id,bi_analysis_graph_met_filter_graph_id" baseTableName="bi_analysis_graph" baseTableSchemaName="biserver" constraintName="FK_BI_ANALYSIS_GRAPH_ON_BIINIDBIGRIDE3TSWN" referencedColumnNames="indicator_id,graph_id" referencedTableName="bi_analysis_graph_met_filter" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_ANALYSIS_PARAMETER_ON_INDICATOR" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_ANALYSIS_PARAMETER_ON_INDICATOR" foreignKeyTableName="bi_analysis_parameter" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="indicator_id" baseTableName="bi_analysis_parameter" baseTableSchemaName="biserver" constraintName="FK_BI_ANALYSIS_PARAMETER_ON_INDICATOR" referencedColumnNames="id" referencedTableName="bi_ind" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_ANALYSIS_USER_ACCESS_ON_INDICATOR" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_ANALYSIS_USER_ACCESS_ON_INDICATOR" foreignKeyTableName="bi_analysis_user_access" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="indicator_id" baseTableName="bi_analysis_user_access" baseTableSchemaName="biserver" constraintName="FK_BI_ANALYSIS_USER_ACCESS_ON_INDICATOR" referencedColumnNames="id" referencedTableName="bi_ind" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_CNF_GRAPH_IND_ON_INDICATOR" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_CNF_GRAPH_IND_ON_INDICATOR" foreignKeyTableName="bi_cnf_graph_ind" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="indicator_id" baseTableName="bi_cnf_graph_ind" baseTableSchemaName="biserver" constraintName="FK_BI_CNF_GRAPH_IND_ON_INDICATOR" referencedColumnNames="id" referencedTableName="bi_ind" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_DOCUMENTS_INDICATOR_ON_INDICATOR" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_DOCUMENTS_INDICATOR_ON_INDICATOR" foreignKeyTableName="bi_documents_indicator" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="indicator_id" baseTableName="bi_documents_indicator" baseTableSchemaName="biserver" constraintName="FK_BI_DOCUMENTS_INDICATOR_ON_INDICATOR" referencedColumnNames="id" referencedTableName="bi_ind" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_GRAPH_ALERT_ON_GRIDINID" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_GRAPH_ALERT_ON_GRIDINID" foreignKeyTableName="bi_graph_alert" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="graph_id,indicator_id" baseTableName="bi_graph_alert" baseTableSchemaName="biserver" constraintName="FK_BI_GRAPH_ALERT_ON_GRIDINID" referencedColumnNames="graph_id,indicator_id" referencedTableName="bi_analysis_graph" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_GRAPH_ALERT_ON_INDICATOR" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_GRAPH_ALERT_ON_INDICATOR" foreignKeyTableName="bi_graph_alert" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="indicator_id" baseTableName="bi_graph_alert" baseTableSchemaName="biserver" constraintName="FK_BI_GRAPH_ALERT_ON_INDICATOR" referencedColumnNames="id" referencedTableName="bi_ind" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_GRAPH_FIELD_ANALYSIS_ON_GRIDINID" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_GRAPH_FIELD_ANALYSIS_ON_GRIDINID" foreignKeyTableName="bi_graph_field_analysis" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="graph_id,indicator_id" baseTableName="bi_graph_field_analysis" baseTableSchemaName="biserver" constraintName="FK_BI_GRAPH_FIELD_ANALYSIS_ON_GRIDINID" referencedColumnNames="graph_id,indicator_id" referencedTableName="bi_analysis_graph" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_GRAPH_PAR_ON_GRIDINID" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_GRAPH_PAR_ON_GRIDINID" foreignKeyTableName="bi_graph_par" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="graph_id,indicator_id" baseTableName="bi_graph_par" baseTableSchemaName="biserver" constraintName="FK_BI_GRAPH_PAR_ON_GRIDINID" referencedColumnNames="graph_id,indicator_id" referencedTableName="bi_analysis_graph" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_GROUP_RULE_ON_RUTYIDRUTYACID" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_GROUP_RULE_ON_RUTYIDRUTYACID" foreignKeyTableName="bi_group_rule" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="rule_type_id,rule_type_action_id" baseTableName="bi_group_rule" baseTableSchemaName="biserver" constraintName="FK_BI_GROUP_RULE_ON_RUTYIDRUTYACID" referencedColumnNames="rule_type_id,rule_type_action_id" referencedTableName="bi_rule_type_action" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_GROUP_RULE_ON_USER_GROUP" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_GROUP_RULE_ON_USER_GROUP" foreignKeyTableName="bi_group_rule" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="user_group_id" baseTableName="bi_group_rule" baseTableSchemaName="biserver" constraintName="FK_BI_GROUP_RULE_ON_USER_GROUP" referencedColumnNames="id" referencedTableName="bi_user_group" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_MEASURE_PAR_ON_GRIDINID" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_MEASURE_PAR_ON_GRIDINID" foreignKeyTableName="bi_measure_par" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="graph_id,indicator_id" baseTableName="bi_measure_par" baseTableSchemaName="biserver" constraintName="FK_BI_MEASURE_PAR_ON_GRIDINID" referencedColumnNames="graph_id,indicator_id" referencedTableName="bi_analysis_graph" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_MEASURE_PAR_ON_INDICATOR" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_MEASURE_PAR_ON_INDICATOR" foreignKeyTableName="bi_measure_par" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="indicator_id" baseTableName="bi_measure_par" baseTableSchemaName="biserver" constraintName="FK_BI_MEASURE_PAR_ON_INDICATOR" referencedColumnNames="id" referencedTableName="bi_ind" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_PANEL_INDICATOR_ON_INDICATOR" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_PANEL_INDICATOR_ON_INDICATOR" foreignKeyTableName="bi_panel_indicator" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="indicator_id" baseTableName="bi_panel_indicator" baseTableSchemaName="biserver" constraintName="FK_BI_PANEL_INDICATOR_ON_INDICATOR" referencedColumnNames="id" referencedTableName="bi_ind" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_PANEL_INTERCALATION_ON_INTERCALATION" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_PANEL_INTERCALATION_ON_INTERCALATION" foreignKeyTableName="bi_panel_intercalation" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="intercalation_id" baseTableName="bi_panel_intercalation" baseTableSchemaName="biserver" constraintName="FK_BI_PANEL_INTERCALATION_ON_INTERCALATION" referencedColumnNames="id" referencedTableName="bi_intercalation" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_PANEL_USER_ON_PANEL" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_PANEL_USER_ON_PANEL" foreignKeyTableName="bi_panel_user" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="panel_id" baseTableName="bi_panel_user" baseTableSchemaName="biserver" constraintName="FK_BI_PANEL_USER_ON_PANEL" referencedColumnNames="id" referencedTableName="bi_panel" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_RESTRICTION_ON_INDICATOR" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_RESTRICTION_ON_INDICATOR" foreignKeyTableName="bi_restriction" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="indicator_id" baseTableName="bi_restriction" baseTableSchemaName="biserver" constraintName="FK_BI_RESTRICTION_ON_INDICATOR" referencedColumnNames="id" referencedTableName="bi_ind" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_RULE_TYPE_ACTION_ON_RULE_TYPE" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_RULE_TYPE_ACTION_ON_RULE_TYPE" foreignKeyTableName="bi_rule_type_action" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="rule_type_id" baseTableName="bi_rule_type_action" baseTableSchemaName="biserver" constraintName="FK_BI_RULE_TYPE_ACTION_ON_RULE_TYPE" referencedColumnNames="id" referencedTableName="bi_rule_type" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_USER_DEFAULT_INDICATOR_ON_USER" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_DEFAULT_INDICATOR_ON_USER" foreignKeyTableName="bi_user_default_indicator" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="user_id" baseTableName="bi_user_default_indicator" baseTableSchemaName="biserver" constraintName="FK_BI_USER_DEFAULT_INDICATOR_ON_USER" referencedColumnNames="id" referencedTableName="bi_user" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_USER_DEFAULT_PANEL_ON_USER" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_DEFAULT_PANEL_ON_USER" foreignKeyTableName="bi_user_default_panel" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="user_id" baseTableName="bi_user_default_panel" baseTableSchemaName="biserver" constraintName="FK_BI_USER_DEFAULT_PANEL_ON_USER" referencedColumnNames="id" referencedTableName="bi_user" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_USER_DOCUMENTS_ON_DOCUMENT" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_DOCUMENTS_ON_DOCUMENT" foreignKeyTableName="bi_user_documents" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="document_id" baseTableName="bi_user_documents" baseTableSchemaName="biserver" constraintName="FK_BI_USER_DOCUMENTS_ON_DOCUMENT" referencedColumnNames="id" referencedTableName="bi_documents" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_USER_GROUP_DEFAULT_PANEL_ON_USER_GROUP" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_GROUP_DEFAULT_PANEL_ON_USER_GROUP" foreignKeyTableName="bi_user_group_default_panel" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="user_group_id" baseTableName="bi_user_group_default_panel" baseTableSchemaName="biserver" constraintName="FK_BI_USER_GROUP_DEFAULT_PANEL_ON_USER_GROUP" referencedColumnNames="id" referencedTableName="bi_user_group" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_USER_GROUP_INTERFACE_ON_USER_GROUP" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_GROUP_INTERFACE_ON_USER_GROUP" foreignKeyTableName="bi_user_group_interface" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="user_group_id" baseTableName="bi_user_group_interface" baseTableSchemaName="biserver" constraintName="FK_BI_USER_GROUP_INTERFACE_ON_USER_GROUP" referencedColumnNames="id" referencedTableName="bi_user_group" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_USER_GROUP_PANEL_ON_PANEL" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_GROUP_PANEL_ON_PANEL" foreignKeyTableName="bi_user_group_panel" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="panel_id" baseTableName="bi_user_group_panel" baseTableSchemaName="biserver" constraintName="FK_BI_USER_GROUP_PANEL_ON_PANEL" referencedColumnNames="id" referencedTableName="bi_panel" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_USER_GROUP_RESTRICTION_ON_INDICATOR" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_GROUP_RESTRICTION_ON_INDICATOR" foreignKeyTableName="bi_user_group_restriction" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="indicator_id" baseTableName="bi_user_group_restriction" baseTableSchemaName="biserver" constraintName="FK_BI_USER_GROUP_RESTRICTION_ON_INDICATOR" referencedColumnNames="id" referencedTableName="bi_ind" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_USER_GROUP_RESTRICTION_ON_INIDREID" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_GROUP_RESTRICTION_ON_INIDREID" foreignKeyTableName="bi_user_group_restriction" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="indicator_id,restriction_id" baseTableName="bi_user_group_restriction" baseTableSchemaName="biserver" constraintName="FK_BI_USER_GROUP_RESTRICTION_ON_INIDREID" referencedColumnNames="indicator_id,restriction_id" referencedTableName="bi_restriction" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_USER_GROUP_SLIDESHOW_DEFAULT_ON_USER_GROUP" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_GROUP_SLIDESHOW_DEFAULT_ON_USER_GROUP" foreignKeyTableName="bi_user_group_slideshow_default" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="user_group_id" baseTableName="bi_user_group_slideshow_default" baseTableSchemaName="biserver" constraintName="FK_BI_USER_GROUP_SLIDESHOW_DEFAULT_ON_USER_GROUP" referencedColumnNames="id" referencedTableName="bi_user_group" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_USER_INTERFACE_ON_USER" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_INTERFACE_ON_USER" foreignKeyTableName="bi_user_interface" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="user_id" baseTableName="bi_user_interface" baseTableSchemaName="biserver" constraintName="FK_BI_USER_INTERFACE_ON_USER" referencedColumnNames="id" referencedTableName="bi_user" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_USER_PANEL_ON_PANEL" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_PANEL_ON_PANEL" foreignKeyTableName="bi_user_panel" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="panel_id" baseTableName="bi_user_panel" baseTableSchemaName="biserver" constraintName="FK_BI_USER_PANEL_ON_PANEL" referencedColumnNames="id" referencedTableName="bi_panel" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_USER_RESTRICTION_ON_INDICATOR" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_RESTRICTION_ON_INDICATOR" foreignKeyTableName="bi_user_restriction" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="indicator_id" baseTableName="bi_user_restriction" baseTableSchemaName="biserver" constraintName="FK_BI_USER_RESTRICTION_ON_INDICATOR" referencedColumnNames="id" referencedTableName="bi_ind" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_USER_RESTRICTION_ON_INIDREID" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_RESTRICTION_ON_INIDREID" foreignKeyTableName="bi_user_restriction" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="indicator_id,restriction_id" baseTableName="bi_user_restriction" baseTableSchemaName="biserver" constraintName="FK_BI_USER_RESTRICTION_ON_INIDREID" referencedColumnNames="indicator_id,restriction_id" referencedTableName="bi_restriction" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_USER_RULE_ON_RUTYIDRUTYACID" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_RULE_ON_RUTYIDRUTYACID" foreignKeyTableName="bi_user_rule" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="rule_type_id,rule_type_action_id" baseTableName="bi_user_rule" baseTableSchemaName="biserver" constraintName="FK_BI_USER_RULE_ON_RUTYIDRUTYACID" referencedColumnNames="rule_type_id,rule_type_action_id" referencedTableName="bi_rule_type_action" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_USER_RULE_ON_USER" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_RULE_ON_USER" foreignKeyTableName="bi_user_rule" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="user_id" baseTableName="bi_user_rule" baseTableSchemaName="biserver" constraintName="FK_BI_USER_RULE_ON_USER" referencedColumnNames="id" referencedTableName="bi_user" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-restore-FK_BI_USER_SLIDESHOW_DEFAULT_ON_USER" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="FK_BI_USER_SLIDESHOW_DEFAULT_ON_USER" foreignKeyTableName="bi_user_slideshow_default" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="user_id" baseTableName="bi_user_slideshow_default" baseTableSchemaName="biserver" constraintName="FK_BI_USER_SLIDESHOW_DEFAULT_ON_USER" referencedColumnNames="id" referencedTableName="bi_user" referencedTableSchemaName="biserver" />
+    </changeSet>
+    <changeSet id="jpa-relations-connection-company-key" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <uniqueConstraintExists tableName="bi_tenants" constraintName="uq_tenant_company_id" />
+            </not>
+        </preConditions>
+        <addUniqueConstraint tableName="bi_tenants" columnNames="company_id,id" constraintName="uq_tenant_company_id" />
+    </changeSet>
+    <changeSet id="jpa-relations-replace-tenant-page-index" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <indexExists tableName="bi_tenants" indexName="ix_tenant_company_page" />
+        </preConditions>
+        <dropIndex tableName="bi_tenants" indexName="ix_tenant_company_page" />
+    </changeSet>
+    <changeSet id="jpa-relations-check-indicator-connections" author="mbi">
+        <preConditions onFail="HALT" onError="HALT" onFailMessage="Indicators reference missing or foreign-company connections; resolve these records before retrying. No data has been rewritten.">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM bi_ind i LEFT JOIN bi_tenants t ON t.id=i.connection_id WHERE t.id IS NULL OR t.company_id != i.company_id</sqlCheck>
+        </preConditions>
+        <sql>SELECT 1</sql>
+    </changeSet>
+    <changeSet id="jpa-relations-indicator-connection-ownership" author="mbi">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="fk_indicator_company_connection" foreignKeyTableName="bi_ind" />
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseTableName="bi_ind" baseColumnNames="company_id,connection_id" referencedTableName="bi_tenants" referencedColumnNames="company_id,id" constraintName="fk_indicator_company_connection" onDelete="RESTRICT" onUpdate="RESTRICT" />
+    </changeSet>
+</databaseChangeLog>

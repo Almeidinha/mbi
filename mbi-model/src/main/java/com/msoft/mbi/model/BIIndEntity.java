@@ -19,6 +19,15 @@ import java.util.*;
 )
 public class BIIndEntity extends BaseEntity implements Serializable {
 
+    @jakarta.persistence.Version
+    @jakarta.persistence.Column(name = "row_version", nullable = false)
+    private Long version;
+
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name = "edit_sequence", nullable = false)
+    private long editSequence;
+
     @Serial
     private static final long serialVersionUID = 1L;
 
@@ -91,11 +100,11 @@ public class BIIndEntity extends BaseEntity implements Serializable {
     @Column(name = "inherits_restriction", length = 1)
     private boolean inheritsRestrictions;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "area_id", nullable = false)
     private BIAreaEntity biAreaByArea;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "company_id", nullable = false)
     private BICompanyEntity companyIdByCompany;
 

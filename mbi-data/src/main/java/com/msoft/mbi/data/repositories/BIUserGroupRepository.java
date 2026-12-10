@@ -13,4 +13,5 @@ public interface BIUserGroupRepository extends JpaRepository<BIUserGroupEntity, 
     //@Query("SELECT bug FROM BIUserGroupEntity bug JOIN bug.biCompanies c WHERE c.id = :companiId")
     List<BIUserGroupEntity> findByBiCompanies_Id(int companyId);
 
+    org.springframework.data.domain.Page<BIUserGroupEntity> findDistinctByBiCompanies_Id(int companyId, org.springframework.data.domain.Pageable pageable);
 }

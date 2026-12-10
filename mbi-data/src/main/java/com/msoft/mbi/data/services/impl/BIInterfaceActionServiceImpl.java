@@ -10,6 +10,7 @@ import java.util.List;
 
 @RequiredArgsConstructor
 @Service
+@org.springframework.transaction.annotation.Transactional(readOnly = true)
 public class BIInterfaceActionServiceImpl implements BIInterfaceActionService {
 
     private final BIInterfaceActionRepository biInterfaceActionRepository;

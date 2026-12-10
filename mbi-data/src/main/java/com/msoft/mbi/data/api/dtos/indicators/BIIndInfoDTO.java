@@ -18,6 +18,8 @@ import java.util.List;
 @NoArgsConstructor
 public class BIIndInfoDTO extends BaseDTO implements Serializable {
 
+    private Long version;
+
     @Serial
     private static final long serialVersionUID = 1L;
 

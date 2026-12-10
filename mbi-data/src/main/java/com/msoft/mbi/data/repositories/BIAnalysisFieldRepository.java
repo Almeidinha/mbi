@@ -7,4 +7,6 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface BIAnalysisFieldRepository extends JpaRepository<BIAnalysisFieldEntity, BiAnalysisFieldId> {
+    @org.springframework.data.jpa.repository.Query("select max(f.id.fieldId) from BIAnalysisFieldEntity f where f.id.indicatorId=:indicatorId")
+    Integer maximumFieldId(@org.springframework.data.repository.query.Param("indicatorId") Integer indicatorId);
 }

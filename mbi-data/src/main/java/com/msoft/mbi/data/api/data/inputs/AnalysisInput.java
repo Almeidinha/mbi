@@ -16,6 +16,8 @@ import java.util.List;
 @Setter
 public class AnalysisInput {
 
+    private Long version;
+
     private Integer id;
     private String connectionId;
     private Integer userId;

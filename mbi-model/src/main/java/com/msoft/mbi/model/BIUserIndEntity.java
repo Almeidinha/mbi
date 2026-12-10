@@ -30,7 +30,7 @@ public class BIUserIndEntity {
     @Column(name = "is_favorite", nullable = false)
     private boolean favorite;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "indicator_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIIndEntity biIndByInd;
 
@@ -39,16 +39,16 @@ public class BIUserIndEntity {
     private BIUserEntity biUserByUser;
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof BIUserIndEntity )) return false;
-        return biIndByInd.getId().equals(((BIUserIndEntity) o).biIndByInd.getId())
-                && biUserByUser.getId().equals(((BIUserIndEntity) o).biUserByUser.getId());
+    public boolean equals(Object other) {
+        if (this == other) return true;
+        if (!(other instanceof BIUserIndEntity entity)) return false;
+        return getUserId() != null && getIndicatorId() != null
+                && java.util.Objects.equals(getUserId(), entity.getUserId())
+                && java.util.Objects.equals(getIndicatorId(), entity.getIndicatorId());
     }
 
     @Override
     public int hashCode() {
-        return getClass().hashCode();
+        return java.util.Objects.hash(getUserId(), getIndicatorId());
     }
-
 }

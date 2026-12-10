@@ -11,17 +11,15 @@ import jakarta.persistence.*;
 @Table(name = "bi_panel_indicator", schema = "biserver", catalog = "biserver")
 @IdClass(BIPanelIndicatorPK.class)
 public class BIPanelIndicatorEntity {
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+
     @Id
     @Column(name = "indicator_id", nullable = false)
     private int indicatorId;
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "panel_id", nullable = false)
     private int panelId;
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "graph_id", nullable = false)
     private int graphId;
@@ -50,12 +48,12 @@ public class BIPanelIndicatorEntity {
     @Column(name = "is_maximized", nullable = false, length = 1)
     private String isMaximized;
 
-    @ManyToOne
-    @JoinColumn(name = "indicator_id", referencedColumnName = "id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "indicator_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIIndEntity biIndByInd;
 
-    @ManyToOne
-    @JoinColumn(name = "panel_id", referencedColumnName = "id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "panel_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIPanelEntity biPanelByPanel;
 
 }

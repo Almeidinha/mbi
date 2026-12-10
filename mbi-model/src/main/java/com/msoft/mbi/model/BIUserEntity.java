@@ -14,6 +14,11 @@ import java.util.List;
 @Table(name = "bi_user", schema = "biserver", catalog = "biserver")
 public class BIUserEntity extends BaseEntity {
 
+    @jakarta.persistence.Version
+    @jakarta.persistence.Column(name = "row_version", nullable = false)
+    private Long version;
+
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", unique = true, nullable = false)
@@ -58,11 +63,11 @@ public class BIUserEntity extends BaseEntity {
     @Column(name = "default_panel")
     private Integer defaultPanel;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_group_id", nullable = false)
     private BIUserGroupEntity biUserGroupByUserGroup;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "company_id", nullable = false)
     private BICompanyEntity biCompany;
 

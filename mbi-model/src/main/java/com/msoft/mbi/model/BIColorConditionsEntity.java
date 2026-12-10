@@ -22,12 +22,10 @@ public class BIColorConditionsEntity {
     private int fieldId;
 
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
     @Column(name = "initial_value", nullable = false, precision = 6)
     private BigDecimal initialValue;
 
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
     @Column(name = "final_value", nullable = false, precision = 6)
     private BigDecimal finalValue;
 
@@ -43,14 +41,14 @@ public class BIColorConditionsEntity {
     @Column(name = "background_color", length = 7)
     private String backgroundColor;
 
-    @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.MERGE)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "indicator_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIIndEntity biIndByInd;
 
-    @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.MERGE)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumns({
-            @JoinColumn(name = "field_id", referencedColumnName = "field_id", nullable = false),
-            @JoinColumn(name = "indicator_id", referencedColumnName = "indicator_id", nullable = false)
+            @JoinColumn(name = "field_id", referencedColumnName = "field_id", nullable = false, insertable = false, updatable = false),
+            @JoinColumn(name = "indicator_id", referencedColumnName = "indicator_id", nullable = false, insertable = false, updatable = false)
     })
     private BIAnalysisFieldEntity biAnalysisField;
 

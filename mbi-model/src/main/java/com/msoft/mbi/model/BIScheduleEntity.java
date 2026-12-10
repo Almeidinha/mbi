@@ -139,7 +139,7 @@ public class BIScheduleEntity extends BaseEntity {
     @Column(name = "blocks_empty_email", length = 1)
     private String blocksEmptyEmail;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "indicator_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIIndEntity biIndByInd;
 

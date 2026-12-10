@@ -52,6 +52,7 @@ public class BIUserServiceImpl implements BIUserService {
         access.requireAdmin();
         access.requireGroup(biUserDTO.getUserGroupId());
         if (biUserDTO.getId() != null) throw new IllegalArgumentException("New users must not specify an id");
+        if (biUserDTO.getVersion() != null) throw new IllegalArgumentException("New resources must not specify a version");
         int companyId = access.companyId();
 
         BIUserEntity entity = this.userMapper.dtoToBIUserEntity(biUserDTO);
@@ -59,11 +60,11 @@ public class BIUserServiceImpl implements BIUserService {
         entity.setPasswordUpdated(false);
         entity.setEmailVerified(false);
         entity.setBiCompany(BICompanyEntity.builder().id(companyId).build());
-        entity.setBiUserGroupByUserGroup(BIUserGroupEntity.builder().id(biUserDTO.getUserGroupId()).build());
+        entity.setBiUserGroupByUserGroup(access.requireGroup(biUserDTO.getUserGroupId()));
         com.msoft.mbi.data.security.PasswordPolicy.validate(biUserDTO.getPassword());
         entity.setPassword(passwordEncoder.encode(biUserDTO.getPassword()));
 
-        final BIUserEntity biUser =  this.userRepository.save(entity);
+        final BIUserEntity biUser =  this.userRepository.saveAndFlush(entity);
         return this.userMapper.biUserEntityToDTO(biUser);
     }
 
@@ -71,8 +72,9 @@ public class BIUserServiceImpl implements BIUserService {
     public BIUserDTO update(Integer id, BIUserDTO biUserDTO) {
         access.requireAdmin();
         BIUserEntity user = access.requireUser(id);
+        com.msoft.mbi.data.security.Versions.requireCurrent(biUserDTO.getVersion(), user.getVersion());
         applyProfile(user, biUserDTO);
-        userRepository.save(user);
+        userRepository.saveAndFlush(user);
 
         return userMapper.biUserEntityToDTO(user);
     }

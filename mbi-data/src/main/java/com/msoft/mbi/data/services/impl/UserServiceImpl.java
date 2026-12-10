@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import java.util.Optional;
 
 @Service
+@org.springframework.transaction.annotation.Transactional(readOnly = true)
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
 
@@ -20,7 +21,9 @@ public class UserServiceImpl implements UserService {
     @Override
     public Optional<BIUserSummary> findUserSummaryByEmail(String email) {
         userRepository.findByEmail(email).ifPresent(user -> access.requireCompany(user.getBiCompany().getId()));
-        return this.userRepository.findUserSummaryByEmail(email);
+        return this.userRepository.findUserSummaryByEmail(email).map(summary ->
+                new com.msoft.mbi.data.api.dtos.user.UserSummarySnapshot(summary.getEmail(), summary.getIsActive(),
+                        summary.getBiUserGroupByUserGroup().getRoleCode()));
     }
 
     @Override

@@ -22,6 +22,16 @@ public class RestResponseEntityExceptionHandler extends ResponseEntityExceptionH
         return ResponseEntity.badRequest().body(java.util.Map.of("error", "Invalid request"));
     }
 
+    @ExceptionHandler(org.springframework.dao.OptimisticLockingFailureException.class)
+    public ResponseEntity<Object> handleStaleUpdate(org.springframework.dao.OptimisticLockingFailureException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(java.util.Map.of("error", "Resource changed; reload and retry", "code", "STALE_VERSION"));
+    }
+
+    @ExceptionHandler(com.msoft.mbi.data.services.ConnectionInUseException.class)
+    public ResponseEntity<Object> handleConnectionInUse(com.msoft.mbi.data.services.ConnectionInUseException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(java.util.Map.of("error", "Connection is in use", "code", "CONNECTION_IN_USE"));
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Object> handleInvalidInput(IllegalArgumentException exception) {
         return ResponseEntity.badRequest().body(java.util.Map.of("error", "Invalid request"));

@@ -22,7 +22,7 @@ public class BIFromClauseEntity extends BaseEntity {
     @Column(name = "sql_text", length = 4000)
     private String sqlText;
 
-    @OneToOne(mappedBy = "biFromClause")
+    @OneToOne(mappedBy = "biFromClause", fetch = FetchType.LAZY)
     private BIIndEntity biIndEntity;
 
 }

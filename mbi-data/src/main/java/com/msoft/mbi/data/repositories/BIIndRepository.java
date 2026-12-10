@@ -15,11 +15,6 @@ import java.util.List;
 @Repository
 public interface BIIndRepository extends JpaRepository<BIIndEntity, Integer> {
 
-    @Modifying
-    @Transactional
-    @Query(value = "UPDATE BIIndEntity SET usesSequence = :sequence WHERE id = :id")
-    void changeSequence(@Param("id") Integer id, @Param("sequence") boolean sequence);
-
     @Query(value = "SELECT new com.msoft.mbi.data.api.dtos.indicators.BIIndInfoDTO(bi.id, bi.companyIdByCompany.id, bi.name, ba.id, ba.description) " +
             " FROM BIIndEntity bi " +
             " JOIN BIAreaEntity ba ON bi.biAreaByArea.id = ba.id ")
@@ -29,11 +24,20 @@ public interface BIIndRepository extends JpaRepository<BIIndEntity, Integer> {
 
     List<BIIndSummary> findAllProjectedBy();
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"biAreaByArea", "companyIdByCompany"})
     @Query("SELECT bi FROM BIIndEntity bi WHERE bi.companyIdByCompany.id = :companyId AND " +
             "(:admin = true OR EXISTS (SELECT ui FROM BIUserIndEntity ui WHERE ui.indicatorId = bi.id AND ui.userId = :userId) " +
             "OR EXISTS (SELECT gi FROM BIUserGroupIndEntity gi WHERE gi.indicatorId = bi.id AND gi.userGroupId = :groupId))")
     List<BIIndEntity> findVisible(@Param("companyId") Integer companyId, @Param("userId") Integer userId,
                                 @Param("groupId") Integer groupId, @Param("admin") boolean admin);
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"biAreaByArea", "companyIdByCompany"})
+    @Query("SELECT bi FROM BIIndEntity bi WHERE bi.companyIdByCompany.id = :companyId AND " +
+            "(:admin = true OR EXISTS (SELECT ui FROM BIUserIndEntity ui WHERE ui.indicatorId = bi.id AND ui.userId = :userId) " +
+            "OR EXISTS (SELECT gi FROM BIUserGroupIndEntity gi WHERE gi.indicatorId = bi.id AND gi.userGroupId = :groupId))")
+    org.springframework.data.domain.Page<BIIndEntity> findVisible(@Param("companyId") Integer companyId, @Param("userId") Integer userId,
+                                @Param("groupId") Integer groupId, @Param("admin") boolean admin, org.springframework.data.domain.Pageable pageable);
+
     <T> List<T> findByIdIn(java.util.Collection<Integer> ids, Class<T> type);
+    boolean existsByConnectionId(java.util.UUID connectionId);
 }

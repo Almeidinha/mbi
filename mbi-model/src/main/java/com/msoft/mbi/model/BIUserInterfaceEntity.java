@@ -11,12 +11,11 @@ import jakarta.persistence.*;
 @Table(name = "bi_user_interface", schema = "biserver", catalog = "biserver")
 @IdClass(BIUserInterfacePK.class)
 public class BIUserInterfaceEntity {
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+
     @Id
     @Column(name = "user_id", nullable = false)
     private int userId;
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "interface_id", nullable = false)
     private int interfaceId;
@@ -25,12 +24,12 @@ public class BIUserInterfaceEntity {
     @Column(name = "permission_level", nullable = false)
     private int permissionLevel;
 
-    @ManyToOne
-    @JoinColumn(name = "user_id", referencedColumnName = "id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIUserEntity biUserByUser;
 
-    @ManyToOne
-    @JoinColumn(name = "interface_id", referencedColumnName = "id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "interface_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIInterfaceEntity biInterfaceByInterface;
 
 }

@@ -1,7 +1,7 @@
 package com.msoft.mbi.data.api.dtos;
 
 import com.msoft.mbi.data.api.dtos.user.BIUserDTO;
-import com.msoft.mbi.model.BIUserGroupEntity;
+import com.msoft.mbi.data.api.dtos.user.BIUserGroupDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -19,7 +19,7 @@ public class BIAccessRestrictionInterfaceDTO {
 
     private int userId;
 
-    private BIUserGroupEntity biUserGroupByUserGroup;
+    private BIUserGroupDTO biUserGroupByUserGroup;
 
     private BIInterfaceDTO biInterfaceDTO;
 

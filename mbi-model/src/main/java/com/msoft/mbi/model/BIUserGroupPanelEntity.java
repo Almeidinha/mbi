@@ -11,12 +11,11 @@ import jakarta.persistence.*;
 @Table(name = "bi_user_group_panel", schema = "biserver", catalog = "biserver")
 @IdClass(BIUserGroupPanelPK.class)
 public class BIUserGroupPanelEntity {
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+
     @Id
     @Column(name = "panel_id", nullable = false)
     private int panelId;
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "user_group_id", nullable = false)
     private int userGroupId;
@@ -25,12 +24,12 @@ public class BIUserGroupPanelEntity {
     @Column(name = "can_edit", nullable = false, length = 1)
     private boolean canEdit;
 
-    @ManyToOne
-    @JoinColumn(name = "panel_id", referencedColumnName = "id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "panel_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIPanelEntity biPanelByPanel;
 
-    @ManyToOne
-    @JoinColumn(name = "user_group_id", referencedColumnName = "id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_group_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIUserGroupEntity biUserGroupByUserGroup;
 
 }

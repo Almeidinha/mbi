@@ -13,12 +13,10 @@ import java.util.Collection;
 @IdClass(BIRuleTypeActionPK.class)
 public class BIRuleTypeActionEntity {
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "rule_type_id", nullable = false)
     private int ruleTypeId;
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "rule_type_action_id", nullable = false)
     private int ruleTypeActionId;
@@ -30,8 +28,8 @@ public class BIRuleTypeActionEntity {
     @OneToMany(mappedBy = "biRuleTypeByRuleType")
     private Collection<BIGroupRuleEntity> biAreaRules;
 
-    @ManyToOne
-    @JoinColumn(name = "rule_type_id", referencedColumnName = "id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "rule_type_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIRuleTypeEntity biRuleTypeByRuleType;
 
     @OneToMany(mappedBy = "biRuleTypeByRuleType")

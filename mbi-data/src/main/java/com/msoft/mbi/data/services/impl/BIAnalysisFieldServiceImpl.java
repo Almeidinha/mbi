@@ -10,7 +10,6 @@ import java.util.*;
 
 import com.msoft.mbi.model.BiAnalysisFieldId;
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.collections4.IterableUtils;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -21,6 +20,8 @@ public class BIAnalysisFieldServiceImpl implements BIAnalysisFieldService {
     private final com.msoft.mbi.data.security.AccessPolicy access;
     private final  BIAnalysisFieldRepository analysisFieldRepository;
     private final BIAnalysisFieldMapper analysisFieldMapper;
+    private final com.msoft.mbi.data.services.AnalysisFieldIdentifiers identifiers;
+    private final com.msoft.mbi.data.services.IndicatorRevision revisions;
 
     @Override
     public List<BIAnalysisFieldEntity> findAll() {
@@ -47,8 +48,19 @@ public class BIAnalysisFieldServiceImpl implements BIAnalysisFieldService {
     @Override
     public BIAnalysisFieldEntity save(BIAnalysisFieldEntity biAnalysisField) {
         access.requireAdmin();
+        if (biAnalysisField.getId() == null || biAnalysisField.getId().getIndicatorId() == null) throw new IllegalArgumentException("Indicator id is required");
         access.requireIndicator(biAnalysisField.getId().getIndicatorId(), true);
-        return this.analysisFieldRepository.save(biAnalysisField);
+        Integer fieldId = biAnalysisField.getId().getFieldId();
+        BIAnalysisFieldEntity existing = fieldId == null || fieldId == 0 ? null : analysisFieldRepository.findById(biAnalysisField.getId()).orElse(null);
+        if (existing != null) {
+            com.msoft.mbi.data.security.Versions.requireCurrent(biAnalysisField.getVersion(), existing.getVersion());
+            biAnalysisField.setVersion(existing.getVersion());
+        }
+        if (existing == null && biAnalysisField.getVersion() != null) throw new IllegalArgumentException("New resources must not specify a version");
+        var parent = revisions.touch(biAnalysisField.getId().getIndicatorId());
+        if (existing == null) identifiers.assignMissing(parent, biAnalysisField);
+        biAnalysisField.setIndicator(parent);
+        return this.analysisFieldRepository.saveAndFlush(biAnalysisField);
     }
 
     @Override
@@ -66,6 +78,8 @@ public class BIAnalysisFieldServiceImpl implements BIAnalysisFieldService {
         access.requireIndicator(id.getIndicatorId(), true);
         return this.analysisFieldRepository.findById(id)
                 .map(entity -> {
+                    com.msoft.mbi.data.security.Versions.requireCurrent(field.getVersion(), entity.getVersion());
+                    revisions.touch(id.getIndicatorId());
                     if (field.getTitle() != null) {
                         entity.setTitle(field.getTitle());
                     }
@@ -116,9 +130,8 @@ public class BIAnalysisFieldServiceImpl implements BIAnalysisFieldService {
                     }
 
                     entity.setDrillDown(field.isDrillDown());
-                    entity.setDirection(field.getDirection());
-                    entity.setFieldOrder(field.getFieldOrder());
-                    entity.setFieldTotalization(field.getFieldTotalization());
+                    if (field.getDirection() != null) entity.setDirection(field.getDirection());
+                    if (field.getFieldTotalization() != null) entity.setFieldTotalization(field.getFieldTotalization());
                     entity.setAccumulatedParticipation(field.isAccumulatedParticipation());
                     entity.setAccumulatedValue(field.isAccumulatedValue());
                     entity.setLineFieldTotalization(field.isLineFieldTotalization());
@@ -126,7 +139,7 @@ public class BIAnalysisFieldServiceImpl implements BIAnalysisFieldService {
                     entity.setHorizontalParticipation(field.isHorizontalParticipation());
                     entity.setHorizontalParticipationAccumulated(field.isHorizontalParticipationAccumulated());
 
-                    return this.analysisFieldRepository.save(entity);
+                    return this.analysisFieldRepository.saveAndFlush(entity);
                 })
                 .orElse(null);
     }
@@ -150,6 +163,7 @@ public class BIAnalysisFieldServiceImpl implements BIAnalysisFieldService {
     public void delete(BIAnalysisFieldEntity entity) {
         access.requireAdmin();
         access.requireIndicator(entity.getId().getIndicatorId(), true);
+        revisions.touch(entity.getId().getIndicatorId());
         this.analysisFieldRepository.delete(entity);
     }
 
@@ -157,12 +171,27 @@ public class BIAnalysisFieldServiceImpl implements BIAnalysisFieldService {
     public void deleteById(BiAnalysisFieldId fieldId) {
         access.requireAdmin();
         access.requireIndicator(fieldId.getIndicatorId(), true);
+        revisions.touch(fieldId.getIndicatorId());
         this.analysisFieldRepository.deleteById(fieldId);
     }
 
     @Override
     public List<BIAnalysisFieldEntity> saveAll(Iterable<BIAnalysisFieldEntity> bIAnalysisFields) {
-        return IterableUtils.toList(analysisFieldRepository.saveAll(bIAnalysisFields));
+        access.requireAdmin();
+        List<BIAnalysisFieldEntity> values = new ArrayList<>();
+        bIAnalysisFields.forEach(values::add);
+        List<BIAnalysisFieldEntity> saved = new ArrayList<>(Collections.nCopies(values.size(), null));
+        // Reserve explicit IDs first so an earlier automatic field cannot take a later
+        // explicit field's ID and then be silently overwritten by the upsert path.
+        for (boolean automatic : new boolean[]{false, true}) {
+            for (int index = 0; index < values.size(); index++) {
+                BIAnalysisFieldEntity field = values.get(index);
+                if (field == null || field.getId() == null) throw new IllegalArgumentException("Field id is required");
+                Integer id = field.getId().getFieldId();
+                if ((id == null || id == 0) == automatic) saved.set(index, save(field));
+            }
+        }
+        return saved;
     }
 
     public void deleteAll(Iterable<BIAnalysisFieldEntity> bIAnalysisFields) {

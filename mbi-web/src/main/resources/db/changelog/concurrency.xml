@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="optimistic-metadata-versions" author="mbi">
+        <addColumn tableName="bi_ind">
+            <column name="row_version" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+        </addColumn>
+        <addColumn tableName="bi_tenants">
+            <column name="row_version" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+        </addColumn>
+        <addColumn tableName="bi_user">
+            <column name="row_version" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+        </addColumn>
+        <addColumn tableName="bi_user_group">
+            <column name="row_version" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+        </addColumn>
+        <addColumn tableName="bi_area">
+            <column name="row_version" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+        </addColumn>
+        <addColumn tableName="bi_analysis_field">
+            <column name="row_version" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+        </addColumn>
+        <addColumn tableName="bi_ind">
+            <column name="edit_sequence" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+        </addColumn>
+    </changeSet>
+    <changeSet id="catalog-pagination-indexes" author="mbi">
+        <createIndex tableName="bi_area" indexName="ix_area_company_page">
+            <column name="company_id"/><column name="id"/>
+        </createIndex>
+        <createIndex tableName="bi_tenants" indexName="ix_tenant_company_page">
+            <column name="company_id"/><column name="id"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

@@ -12,22 +12,20 @@ import jakarta.persistence.*;
 @IdClass(BIUserGroupDefaultPanelPK.class)
 public class BIUserGroupDefaultPanelEntity {
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "user_group_id", nullable = false)
     private int userGroupId;
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     @Column(name = "panel_id", nullable = false)
     private int panelId;
 
-    @ManyToOne
-    @JoinColumn(name = "user_group_id", referencedColumnName = "id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_group_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIUserGroupEntity biUserGroupByUserGroup;
 
-    @ManyToOne
-    @JoinColumn(name = "panel_id", referencedColumnName = "id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "panel_id", referencedColumnName = "id", nullable = false, insertable = false, updatable = false)
     private BIPanelEntity biPanelByPanel;
 
 }

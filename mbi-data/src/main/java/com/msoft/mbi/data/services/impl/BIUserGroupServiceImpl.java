@@ -52,25 +52,27 @@ public class BIUserGroupServiceImpl implements BIUserGroupService {
 
         access.requireAdmin();
         if (biUserGroupDTO.getId() != null) throw new IllegalArgumentException("New groups must not specify an id");
+        if (biUserGroupDTO.getVersion() != null) throw new IllegalArgumentException("New resources must not specify a version");
         int companyId = access.companyId();
 
         BIUserGroupEntity biUserGroup = BIUserGroupEntity.builder().name(biUserGroupDTO.getName())
                 .description(biUserGroupDTO.getDescription()).roleCode(biUserGroupDTO.getRoleCode()).build();
         biUserGroup.addCompany(BICompanyEntity.builder().id(companyId).build());
 
-        final BIUserGroupEntity newBiUserGroup = this.userGroupRepository.save(biUserGroup);
+        final BIUserGroupEntity newBiUserGroup = this.userGroupRepository.saveAndFlush(biUserGroup);
         return this.userGroupMapper.biUserGroupEntityToDTO(newBiUserGroup);
     }
 
     @Override
     public BIUserGroupDTO update(Integer id, BIUserGroupDTO userGroupDTO) {
         BIUserGroupEntity biUserGroup = access.requireEditableGroup(id);
+        com.msoft.mbi.data.security.Versions.requireCurrent(userGroupDTO.getVersion(), biUserGroup.getVersion());
         biUserGroup.setName(userGroupDTO.getName());
         biUserGroup.setDescription(userGroupDTO.getDescription());
         biUserGroup.setRoleCode(userGroupDTO.getRoleCode());
         biUserGroup.setId(id);
 
-        this.userGroupRepository.save(biUserGroup);
+        this.userGroupRepository.saveAndFlush(biUserGroup);
 
         return userGroupMapper.biUserGroupEntityToDTO(biUserGroup);
     }
