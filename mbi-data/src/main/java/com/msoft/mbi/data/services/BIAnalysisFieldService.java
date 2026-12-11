@@ -1,5 +1,6 @@
 package com.msoft.mbi.data.services;
 
+import com.msoft.mbi.data.api.dtos.indicators.FieldListDTO;
 import com.msoft.mbi.data.api.dtos.indicators.entities.BIAnalysisFieldDTO;
 import com.msoft.mbi.model.BIAnalysisFieldEntity;
 import com.msoft.mbi.model.BiAnalysisFieldId;
@@ -13,6 +14,8 @@ public interface BIAnalysisFieldService extends CrudService<BIAnalysisFieldEntit
     void deleteAll(Iterable<BIAnalysisFieldEntity> bIAnalysisFields);
 
     BIAnalysisFieldDTO findDtoById(BiAnalysisFieldId integer);
+
+    List<FieldListDTO> findListDtoByIndicatorId(Integer indicatorId);
 
     BIAnalysisFieldDTO saveDto(BIAnalysisFieldDTO dto);
 

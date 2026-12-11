@@ -1,5 +1,6 @@
 package com.msoft.mbi.data.services.impl;
 
+import com.msoft.mbi.data.api.dtos.indicators.FieldListDTO;
 import com.msoft.mbi.data.api.dtos.indicators.entities.BIAnalysisFieldDTO;
 import com.msoft.mbi.data.api.mapper.indicators.entities.BIAnalysisFieldMapper;
 import com.msoft.mbi.data.repositories.BIAnalysisFieldRepository;
@@ -40,6 +41,13 @@ public class BIAnalysisFieldServiceImpl implements BIAnalysisFieldService {
         BIAnalysisFieldEntity biUserIndEntity = this.findById(id);
 
         return this.analysisFieldMapper.biEntityToDTO(biUserIndEntity);
+    }
+
+    @Override
+    public List<FieldListDTO> findListDtoByIndicatorId(Integer indicatorId) {
+        access.requireIndicator(indicatorId, false);
+        return this.analysisFieldMapper.entityListToListDTO(
+                this.analysisFieldRepository.findById_IndicatorIdOrderByVisualizationSequenceAsc(indicatorId));
     }
 
 

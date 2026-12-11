@@ -1,5 +1,6 @@
 package com.msoft.mbi.web.controllers;
 
+import com.msoft.mbi.data.api.dtos.indicators.FieldListDTO;
 import com.msoft.mbi.data.api.dtos.indicators.entities.BIAnalysisFieldDTO;
 import com.msoft.mbi.data.services.BIAnalysisFieldService;
 import com.msoft.mbi.model.BiAnalysisFieldId;
@@ -24,6 +25,15 @@ import java.util.List;
 public class BIAnalysisFieldController {
 
     private final BIAnalysisFieldService fieldService;
+
+    @GetMapping("/list/{indicatorId}")
+    @Operation(summary = "List analysis fields by indicator", description = "Retrieves a compact list of fields for an indicator, ordered by visualization sequence")
+    @ApiResponse(responseCode = "200", description = "Compact field list",
+            content = @Content(schema = @Schema(implementation = FieldListDTO.class)))
+    public ResponseEntity<List<FieldListDTO>> getFieldList(
+            @Parameter(description = "Indicator ID", required = true) @PathVariable("indicatorId") Integer indicatorId) {
+        return ResponseEntity.ok(this.fieldService.findListDtoByIndicatorId(indicatorId));
+    }
 
     @GetMapping("{indicatorId}/{fieldId}")
     @ResponseStatus(HttpStatus.OK)
