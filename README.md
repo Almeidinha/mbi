@@ -229,6 +229,21 @@ docker compose -f docker-compose.yml -f docker-compose.frontend.yml up -d --buil
 
 The frontend defaults to `http://localhost:3000`. `FRONTEND_LOCAL_PORT` overrides its host port. This external repository is not verified by the backend's build.
 
+If the frontend checkout is a sibling of this repository, set `MBI_FRONTEND_PATH=../mbi-front-end` (the default assumes a different layout).
+
+#### Frontend on host (frontend development)
+
+For frontend work with hot reload, run only the backend and database in Docker and start the frontend on the host:
+
+```bash
+docker compose up -d --build --wait   # MySQL + backend on localhost:5000
+# then, in the frontend checkout:
+#   npm install && npm run dev
+```
+
+Point the frontend's `.env` at `http://localhost:5000/api/v1` (or `http://localhost:8081/api/v1` if the backend runs from your IDE). Use the full `docker-compose.frontend.yml` stack above only when you need to test the whole application containerized.
+
+
 ### Stop and preserve data
 
 ```bash
