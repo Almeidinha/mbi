@@ -3,6 +3,7 @@ package com.msoft.mbi.web.controllers;
 import com.msoft.mbi.data.api.dtos.PageResult;
 import com.msoft.mbi.data.api.dtos.user.BIUserDTO;
 import com.msoft.mbi.data.api.dtos.user.BIUserSummary;
+import com.msoft.mbi.data.api.dtos.user.UserListDTO;
 import com.msoft.mbi.data.services.BIUserService;
 import com.msoft.mbi.data.services.UserService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -80,6 +81,14 @@ public class BIUserController {
     public ResponseEntity<PageResult<BIUserDTO>> getUserList(Pageable pageable) {
         PageResult<BIUserDTO> biUserDTO =  this.biUserService.findAll(pageable);
         return ResponseEntity.ok(biUserDTO);
+    }
+
+    @GetMapping("/list")
+    @Operation(summary = "List users (compact view)", description = "Retrieves a paginated compact list of users for the current company")
+    @ApiResponse(responseCode = "200", description = "Paginated compact user list",
+            content = @Content(schema = @Schema(implementation = PageResult.class)))
+    public ResponseEntity<PageResult<UserListDTO>> getUserListView(Pageable pageable) {
+        return ResponseEntity.ok(this.biUserService.findAllList(pageable));
     }
 
     @PostMapping

@@ -1,6 +1,7 @@
 package com.msoft.mbi.data.services.impl;
 
 import com.msoft.mbi.data.api.dtos.BITenantDTO;
+import com.msoft.mbi.data.api.dtos.ConnectionListDTO;
 import com.msoft.mbi.data.api.dtos.PageResult;
 import com.msoft.mbi.data.api.mapper.BITenantMapper;
 import com.msoft.mbi.data.repositories.BITenantRepository;
@@ -35,6 +36,11 @@ public class BITenantServiceImpl implements BITenantService {
         access.requireAdmin();
         return PageResult.from(tenantRepository.findByCompanyId(access.companyId(), pageable)
                 .map(tenantMapper::biEntityToDTO));
+    }
+
+    @Override public java.util.List<ConnectionListDTO> findAllOptions() {
+        access.requireAdmin();
+        return tenantMapper.entityListToListDTOs(tenantRepository.findByCompanyId(access.companyId()));
     }
 
     @Override public BITenantEntity findById(UUID id) { return access.requireConnection(id); }

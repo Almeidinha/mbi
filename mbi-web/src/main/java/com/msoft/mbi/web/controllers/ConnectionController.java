@@ -1,6 +1,7 @@
 package com.msoft.mbi.web.controllers;
 
 import com.msoft.mbi.data.api.dtos.BITenantDTO;
+import com.msoft.mbi.data.api.dtos.ConnectionListDTO;
 import com.msoft.mbi.data.api.dtos.PageResult;
 import com.msoft.mbi.data.api.mapper.BITenantMapper;
 import com.msoft.mbi.data.services.BITenantService;
@@ -36,6 +37,14 @@ public class ConnectionController {
             content = @Content(schema = @Schema(implementation = PageResult.class)))
     public ResponseEntity<PageResult<BITenantDTO>> getConnections(Pageable pageable) {
         return ResponseEntity.ok(biTenantService.findAll(pageable));
+    }
+
+    @GetMapping("/options")
+    @Operation(summary = "List connection options (compact view)", description = "Retrieves a compact list of connections for pickers/dropdowns")
+    @ApiResponse(responseCode = "200", description = "Compact connection list",
+            content = @Content(schema = @Schema(implementation = ConnectionListDTO.class)))
+    public ResponseEntity<java.util.List<ConnectionListDTO>> getConnectionOptions() {
+        return ResponseEntity.ok(biTenantService.findAllOptions());
     }
 
     @GetMapping("/{id}")

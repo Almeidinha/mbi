@@ -2,6 +2,7 @@ package com.msoft.mbi.data.services.impl;
 
 import com.msoft.mbi.data.api.dtos.PageResult;
 import com.msoft.mbi.data.api.dtos.user.BIUserDTO;
+import com.msoft.mbi.data.api.dtos.user.UserListDTO;
 import com.msoft.mbi.data.api.mapper.user.BIUserMapper;
 import com.msoft.mbi.data.repositories.BIUserRepository;
 import com.msoft.mbi.data.services.AuthenticationFacade;
@@ -45,6 +46,13 @@ public class BIUserServiceImpl implements BIUserService {
         return PageResult.from(
                 this.userRepository.findByBiCompany_Id(access.companyId(), pageable)
                         .map(userMapper::biUserEntityToDTO));
+    }
+
+    @Override
+    public PageResult<UserListDTO> findAllList(Pageable pageable) {
+        return PageResult.from(
+                this.userRepository.findByBiCompany_Id(access.companyId(), pageable)
+                        .map(userMapper::biUserEntityToListDTO));
     }
 
     @Override

@@ -1,6 +1,7 @@
 package com.msoft.mbi.data.api.mapper;
 
 import com.msoft.mbi.data.api.dtos.BITenantDTO;
+import com.msoft.mbi.data.api.dtos.ConnectionListDTO;
 import com.msoft.mbi.model.BITenantEntity;
 import com.msoft.mbi.model.support.DatabaseType;
 import org.mapstruct.Mapper;
@@ -22,6 +23,11 @@ public interface BITenantMapper {
     BITenantEntity dtoToEntity(BITenantDTO dto);
 
     List<BITenantDTO> listEntityToDTOs(List<BITenantEntity> entities);
+
+    @Mapping(target = "databaseType", source = "databaseTypeValue", qualifiedByName = "databaseTypeValueToDatabaseType")
+    ConnectionListDTO biEntityToListDTO(BITenantEntity entity);
+
+    List<ConnectionListDTO> entityListToListDTOs(List<BITenantEntity> entities);
 
     @Named("databaseTypeValueToDatabaseType")
     default DatabaseType databaseTypeValueToDatabaseType(Integer value) {
