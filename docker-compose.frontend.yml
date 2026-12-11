@@ -5,6 +5,10 @@ services:
     build:
       context: ${MBI_FRONTEND_PATH:-../../mbi-front-end}
       dockerfile: Dockerfile
+      args:
+        # NEXT_PUBLIC_BACKEND_URL is inlined into the client bundle at build
+        # time; env_file only provides runtime vars, so pass it as a build arg.
+        NEXT_PUBLIC_BACKEND_URL: ${NEXT_PUBLIC_BACKEND_URL:-http://127.0.0.1:5000/api/v1}
     env_file:
       - ${MBI_FRONTEND_PATH:-../../mbi-front-end}/.env.docker
     ports:
