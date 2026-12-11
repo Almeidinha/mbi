@@ -22,6 +22,9 @@ public class BIIndServiceImpl implements BIIndService {
     private final BIIndInfoMapper indMapper;
     private final BIIndToIndicatorDTOMapper biIndToIndicatorDTOMapper;
     private final AccessPolicy access;
+    private final com.msoft.mbi.data.services.BIUserIndService userIndService;
+    private final com.msoft.mbi.data.services.BIUserGroupIndService userGroupIndService;
+    private final com.msoft.mbi.data.services.BIDimMetricRestrictionService restrictionService;
 
     @Override public List<BIIndEntity> findAll() { return access.visibleIndicators(); }
     @Override public BIIndEntity findById(Integer id) { return access.requireIndicator(id, false); }
@@ -47,7 +50,18 @@ public class BIIndServiceImpl implements BIIndService {
     @Override @org.springframework.transaction.annotation.Transactional
     public void deleteById(Integer id) {
         access.requireAdmin();
-        indRepository.delete(access.requireIndicator(id, true));
+        BIIndEntity entity = access.requireIndicator(id, true);
+        // Remove dependent grants/restrictions first; the remaining child tables are
+        // enforced by database foreign keys and reported as a conflict below.
+        userIndService.deleteByIndicatorId(id);
+        userGroupIndService.deleteByIndicatorId(id);
+        restrictionService.deleteByIndicator(id);
+        try {
+            indRepository.delete(entity);
+            indRepository.flush();
+        } catch (org.springframework.dao.DataIntegrityViolationException exception) {
+            throw new com.msoft.mbi.data.services.AnalysisInUseException();
+        }
     }
 
     @Override public BIIndInfoDTO getBIIndDTO(int id) { return indMapper.biEntityToDTO(findById(id)); }

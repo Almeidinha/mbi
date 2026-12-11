@@ -76,6 +76,18 @@ public class AnalysisController {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
     }
 
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Delete analysis", description = "Deletes a BI analysis and its dependent grants/restrictions. Requires administrator and write access.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Analysis deleted"),
+        @ApiResponse(responseCode = "403", description = "Access denied"),
+        @ApiResponse(responseCode = "404", description = "Analysis not found"),
+        @ApiResponse(responseCode = "409", description = "Analysis is referenced by other records", content = @Content)
+    })
+    public void deleteAnalysis(@Parameter(description = "Analysis ID", required = true) @PathVariable Integer id) {
+        this.indService.deleteById(id);
+    }
+
     @GetMapping("/{id}/table")
     @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Get analysis table as JSON", description = "Executes the analysis query and returns the result table as JSON")

@@ -36,6 +36,11 @@ public class RestResponseEntityExceptionHandler extends ResponseEntityExceptionH
         return ResponseEntity.status(HttpStatus.CONFLICT).body(java.util.Map.of("error", "Connection is in use", "code", "CONNECTION_IN_USE"));
     }
 
+    @ExceptionHandler(com.msoft.mbi.data.services.AnalysisInUseException.class)
+    public ResponseEntity<Object> handleAnalysisInUse(com.msoft.mbi.data.services.AnalysisInUseException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(java.util.Map.of("error", "Analysis is in use", "code", "ANALYSIS_IN_USE"));
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Object> handleInvalidInput(IllegalArgumentException exception) {
         log.warn("Invalid request: {}", exception.getMessage());
