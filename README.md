@@ -189,9 +189,14 @@ Persist both keys outside source control. Keep the signing key across restarts i
 
 ### MySQL in Docker, backend in IntelliJ
 
+Start only the database (no backend image build, no signing keys required):
+
 ```bash
-docker compose up -d --wait mysqldb
+docker compose -f docker-compose.db.yml up -d --wait
+docker compose -f docker-compose.db.yml down
 ```
+
+`docker-compose.db.yml` defines just the MySQL service. It shares the same named `db` volume and port as the main Compose file, so existing local data carries over; run only one of the two stacks at a time. It binds to `127.0.0.1` and defaults the root password to the development value `root` when `MYSQLDB_ROOT_PASSWORD` is not set. An existing volume keeps its original password.
 
 Run `MbiApplication` from the IDE with JDK 25 and these environment settings:
 
