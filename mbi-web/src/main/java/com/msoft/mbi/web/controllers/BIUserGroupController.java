@@ -26,7 +26,6 @@ public class BIUserGroupController {
 
 
     @GetMapping("/{id}")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Find user group by ID", description = "Retrieves a user group by its ID")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "User group found",
@@ -40,7 +39,6 @@ public class BIUserGroupController {
     }
 
     @GetMapping("/all")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "List user groups", description = "Retrieves a paginated list of user groups for the current company")
     @ApiResponse(responseCode = "200", description = "Paginated user group list",
             content = @Content(schema = @Schema(implementation = PageResult.class)))
@@ -51,6 +49,7 @@ public class BIUserGroupController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('ADMIN')")
     @Operation(summary = "Create user group", description = "Creates a new user group")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "User group created",
@@ -63,6 +62,7 @@ public class BIUserGroupController {
 
     @PutMapping({"/{id}"})
     @ResponseStatus(HttpStatus.OK)
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('ADMIN')")
     @Operation(summary = "Update user group", description = "Updates an existing user group")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "User group updated",
@@ -75,6 +75,7 @@ public class BIUserGroupController {
 
     @DeleteMapping({"/{id}"})
     @ResponseStatus(HttpStatus.OK)
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('ADMIN')")
     @Operation(summary = "Delete user group", description = "Deletes a user group by its ID")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "User group deleted"),

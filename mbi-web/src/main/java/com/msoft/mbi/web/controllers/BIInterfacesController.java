@@ -26,7 +26,6 @@ public class BIInterfacesController {
     private final BIInterfacesService biInterfacesService;
 
     @GetMapping("/all")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "List interfaces", description = "Retrieves a list of all BI interfaces")
     @ApiResponse(responseCode = "200", description = "Interface list",
             content = @Content(schema = @Schema(implementation = BIInterfaceDTO.class)))
@@ -36,7 +35,6 @@ public class BIInterfacesController {
     }
 
     @GetMapping("/{id}")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Find interface by ID", description = "Retrieves a BI interface by its ID")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Interface found",

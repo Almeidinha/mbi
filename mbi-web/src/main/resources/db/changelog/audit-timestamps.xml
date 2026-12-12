@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                   https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- Audit timestamps keep their time-of-day: BaseEntity maps created_at/updated_at as
+         TIMESTAMP instead of DATE. Existing DATE values convert without loss of rows. -->
+    <changeSet id="audit-timestamp-bi_area" author="mbi-maintenance">
+        <modifyDataType tableName="bi_area" columnName="created_at" newDataType="datetime(6)"/>
+        <modifyDataType tableName="bi_area" columnName="updated_at" newDataType="datetime(6)"/>
+    </changeSet>
+    <changeSet id="audit-timestamp-bi_comments" author="mbi-maintenance">
+        <modifyDataType tableName="bi_comments" columnName="created_at" newDataType="datetime(6)"/>
+        <modifyDataType tableName="bi_comments" columnName="updated_at" newDataType="datetime(6)"/>
+    </changeSet>
+    <changeSet id="audit-timestamp-bi_company" author="mbi-maintenance">
+        <modifyDataType tableName="bi_company" columnName="created_at" newDataType="datetime(6)"/>
+        <modifyDataType tableName="bi_company" columnName="updated_at" newDataType="datetime(6)"/>
+    </changeSet>
+    <changeSet id="audit-timestamp-bi_dimension_filter" author="mbi-maintenance">
+        <modifyDataType tableName="bi_dimension_filter" columnName="created_at" newDataType="datetime(6)"/>
+        <modifyDataType tableName="bi_dimension_filter" columnName="updated_at" newDataType="datetime(6)"/>
+    </changeSet>
+    <changeSet id="audit-timestamp-bi_display_version" author="mbi-maintenance">
+        <modifyDataType tableName="bi_display_version" columnName="created_at" newDataType="datetime(6)"/>
+        <modifyDataType tableName="bi_display_version" columnName="updated_at" newDataType="datetime(6)"/>
+    </changeSet>
+    <changeSet id="audit-timestamp-bi_documents" author="mbi-maintenance">
+        <modifyDataType tableName="bi_documents" columnName="created_at" newDataType="datetime(6)"/>
+        <modifyDataType tableName="bi_documents" columnName="updated_at" newDataType="datetime(6)"/>
+    </changeSet>
+    <changeSet id="audit-timestamp-bi_fixed_condition_clause" author="mbi-maintenance">
+        <modifyDataType tableName="bi_fixed_condition_clause" columnName="created_at" newDataType="datetime(6)"/>
+        <modifyDataType tableName="bi_fixed_condition_clause" columnName="updated_at" newDataType="datetime(6)"/>
+    </changeSet>
+    <changeSet id="audit-timestamp-bi_from_clause" author="mbi-maintenance">
+        <modifyDataType tableName="bi_from_clause" columnName="created_at" newDataType="datetime(6)"/>
+        <modifyDataType tableName="bi_from_clause" columnName="updated_at" newDataType="datetime(6)"/>
+    </changeSet>
+    <changeSet id="audit-timestamp-bi_group_clause" author="mbi-maintenance">
+        <modifyDataType tableName="bi_group_clause" columnName="created_at" newDataType="datetime(6)"/>
+        <modifyDataType tableName="bi_group_clause" columnName="updated_at" newDataType="datetime(6)"/>
+    </changeSet>
+    <changeSet id="audit-timestamp-bi_having_clause" author="mbi-maintenance">
+        <modifyDataType tableName="bi_having_clause" columnName="created_at" newDataType="datetime(6)"/>
+        <modifyDataType tableName="bi_having_clause" columnName="updated_at" newDataType="datetime(6)"/>
+    </changeSet>
+    <changeSet id="audit-timestamp-bi_ind" author="mbi-maintenance">
+        <modifyDataType tableName="bi_ind" columnName="created_at" newDataType="datetime(6)"/>
+        <modifyDataType tableName="bi_ind" columnName="updated_at" newDataType="datetime(6)"/>
+    </changeSet>
+    <changeSet id="audit-timestamp-bi_intercalation" author="mbi-maintenance">
+        <modifyDataType tableName="bi_intercalation" columnName="created_at" newDataType="datetime(6)"/>
+        <modifyDataType tableName="bi_intercalation" columnName="updated_at" newDataType="datetime(6)"/>
+    </changeSet>
+    <changeSet id="audit-timestamp-bi_metric_filter" author="mbi-maintenance">
+        <modifyDataType tableName="bi_metric_filter" columnName="created_at" newDataType="datetime(6)"/>
+        <modifyDataType tableName="bi_metric_filter" columnName="updated_at" newDataType="datetime(6)"/>
+    </changeSet>
+    <changeSet id="audit-timestamp-bi_order_clause" author="mbi-maintenance">
+        <modifyDataType tableName="bi_order_clause" columnName="created_at" newDataType="datetime(6)"/>
+        <modifyDataType tableName="bi_order_clause" columnName="updated_at" newDataType="datetime(6)"/>
+    </changeSet>
+    <changeSet id="audit-timestamp-bi_panel" author="mbi-maintenance">
+        <modifyDataType tableName="bi_panel" columnName="created_at" newDataType="datetime(6)"/>
+        <modifyDataType tableName="bi_panel" columnName="updated_at" newDataType="datetime(6)"/>
+    </changeSet>
+    <changeSet id="audit-timestamp-bi_parameter" author="mbi-maintenance">
+        <modifyDataType tableName="bi_parameter" columnName="created_at" newDataType="datetime(6)"/>
+        <modifyDataType tableName="bi_parameter" columnName="updated_at" newDataType="datetime(6)"/>
+    </changeSet>
+    <changeSet id="audit-timestamp-bi_product" author="mbi-maintenance">
+        <modifyDataType tableName="bi_product" columnName="created_at" newDataType="datetime(6)"/>
+        <modifyDataType tableName="bi_product" columnName="updated_at" newDataType="datetime(6)"/>
+    </changeSet>
+    <changeSet id="audit-timestamp-bi_rule_type" author="mbi-maintenance">
+        <modifyDataType tableName="bi_rule_type" columnName="created_at" newDataType="datetime(6)"/>
+        <modifyDataType tableName="bi_rule_type" columnName="updated_at" newDataType="datetime(6)"/>
+    </changeSet>
+    <changeSet id="audit-timestamp-bi_schedule" author="mbi-maintenance">
+        <modifyDataType tableName="bi_schedule" columnName="created_at" newDataType="datetime(6)"/>
+        <modifyDataType tableName="bi_schedule" columnName="updated_at" newDataType="datetime(6)"/>
+    </changeSet>
+    <changeSet id="audit-timestamp-bi_search_clause" author="mbi-maintenance">
+        <modifyDataType tableName="bi_search_clause" columnName="created_at" newDataType="datetime(6)"/>
+        <modifyDataType tableName="bi_search_clause" columnName="updated_at" newDataType="datetime(6)"/>
+    </changeSet>
+    <changeSet id="audit-timestamp-bi_slideshow" author="mbi-maintenance">
+        <modifyDataType tableName="bi_slideshow" columnName="created_at" newDataType="datetime(6)"/>
+        <modifyDataType tableName="bi_slideshow" columnName="updated_at" newDataType="datetime(6)"/>
+    </changeSet>
+    <changeSet id="audit-timestamp-bi_sql_metric_filters" author="mbi-maintenance">
+        <modifyDataType tableName="bi_sql_metric_filters" columnName="created_at" newDataType="datetime(6)"/>
+        <modifyDataType tableName="bi_sql_metric_filters" columnName="updated_at" newDataType="datetime(6)"/>
+    </changeSet>
+    <changeSet id="audit-timestamp-bi_user" author="mbi-maintenance">
+        <modifyDataType tableName="bi_user" columnName="created_at" newDataType="datetime(6)"/>
+        <modifyDataType tableName="bi_user" columnName="updated_at" newDataType="datetime(6)"/>
+    </changeSet>
+    <changeSet id="audit-timestamp-bi_user_group" author="mbi-maintenance">
+        <modifyDataType tableName="bi_user_group" columnName="created_at" newDataType="datetime(6)"/>
+        <modifyDataType tableName="bi_user_group" columnName="updated_at" newDataType="datetime(6)"/>
+    </changeSet>
+    <changeSet id="audit-timestamp-bi_where_clause" author="mbi-maintenance">
+        <modifyDataType tableName="bi_where_clause" columnName="created_at" newDataType="datetime(6)"/>
+        <modifyDataType tableName="bi_where_clause" columnName="updated_at" newDataType="datetime(6)"/>
+    </changeSet>
+    <changeSet id="audit-timestamp-eis_dimension_data" author="mbi-maintenance">
+        <modifyDataType tableName="eis_dimension_data" columnName="created_at" newDataType="datetime(6)"/>
+        <modifyDataType tableName="eis_dimension_data" columnName="updated_at" newDataType="datetime(6)"/>
+    </changeSet>
+</databaseChangeLog>

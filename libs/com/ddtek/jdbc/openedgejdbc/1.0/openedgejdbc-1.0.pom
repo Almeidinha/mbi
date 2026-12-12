@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>com.ddtek.jdbc</groupId>
+    <artifactId>openedgejdbc</artifactId>
+    <version>1.0</version>
+    <packaging>jar</packaging>
+    <name>Progress OpenEdge JDBC Driver</name>
+    <description>Licensed vendor library; distributed from the project-local Maven repository in /libs.</description>
+</project>

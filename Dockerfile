@@ -3,6 +3,7 @@ FROM maven:3.10.2-eclipse-temurin-25 AS build
 
 WORKDIR /build
 COPY pom.xml ./
+COPY libs libs
 COPY mbi-model/pom.xml mbi-model/pom.xml
 COPY mbi-cube/pom.xml mbi-cube/pom.xml
 COPY mbi-data/pom.xml mbi-data/pom.xml

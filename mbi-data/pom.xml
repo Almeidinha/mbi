@@ -84,6 +84,14 @@
 
         </dependency>
 
+        <!-- OpenAPI annotations only (no web runtime); documentation is generated in mbi-web. -->
+        <dependency>
+            <groupId>io.swagger.core.v3</groupId>
+            <artifactId>swagger-annotations-jakarta</artifactId>
+            <version>2.2.25</version>
+            <scope>provided</scope>
+        </dependency>
+
         <!-- https://mvnrepository.com/artifact/com.oracle.database.jdbc/ojdbc17 -->
         <dependency>
             <groupId>com.oracle.database.jdbc</groupId>
@@ -95,8 +103,6 @@
             <groupId>com.ddtek.jdbc</groupId>
             <artifactId>openedgejdbc</artifactId>
             <version>1.0</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/src/main/resources/libs/openedge.jar</systemPath>
         </dependency>
 
         <!--

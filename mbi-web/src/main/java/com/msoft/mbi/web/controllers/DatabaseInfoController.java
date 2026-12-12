@@ -21,13 +21,13 @@ import java.util.*;
 @Tag(name = "Database Info", description = "External reporting database metadata operations")
 @RestController
 @RequestMapping("/api/v1/database")
+@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('ADMIN')")
 @RequiredArgsConstructor
 public class DatabaseInfoController {
 
     private final DatabaseInfoService databaseInfoService;
 
     @GetMapping("/tables")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Get database tables", description = "Retrieves the list of tables from an external reporting database")
     @ApiResponse(responseCode = "200", description = "Database tables",
             content = @Content(schema = @Schema(implementation = DatabaseTable.class)))
@@ -40,7 +40,6 @@ public class DatabaseInfoController {
     }
 
     @PostMapping("/tables")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Get database tables with columns", description = "Retrieves columns for specified tables from an external reporting database")
     @ApiResponse(responseCode = "200", description = "Tables with columns")
     public ResponseEntity<List<Map<String, List<DatabaseColumn>>>> getDatabaseTablesWithColumns(@RequestBody TablesRequest tablesRequest) {
@@ -49,7 +48,6 @@ public class DatabaseInfoController {
     }
 
     @PostMapping("/tables/full")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Get tables with columns and keys", description = "Retrieves full table details including columns and keys")
     @ApiResponse(responseCode = "200", description = "Tables with columns and keys")
     public ResponseEntity<List<DatabaseTable>> getTablesWithColumnsAndKeys(@RequestBody TablesRequest tablesRequest) {
@@ -57,7 +55,6 @@ public class DatabaseInfoController {
     }
 
     @GetMapping("/tables/columns")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Get database table columns", description = "Retrieves columns for specified tables from an external reporting database")
     @ApiResponse(responseCode = "200", description = "Table columns")
     public ResponseEntity<List<Map<String, List<DatabaseColumn>>>> getDatabaseTableColumns(
@@ -67,7 +64,6 @@ public class DatabaseInfoController {
     }
 
     @GetMapping("/columns")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Get database columns", description = "Retrieves columns for a specific table from an external reporting database")
     @ApiResponse(responseCode = "200", description = "Database columns",
             content = @Content(schema = @Schema(implementation = DatabaseColumn.class)))

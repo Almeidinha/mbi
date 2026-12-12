@@ -36,7 +36,6 @@ public class BIAnalysisFieldController {
     }
 
     @GetMapping("{indicatorId}/{fieldId}")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Find analysis field by IDs", description = "Retrieves an analysis field by indicator ID and field ID")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Analysis field found",
@@ -54,7 +53,6 @@ public class BIAnalysisFieldController {
     }
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Create analysis field", description = "Creates a new analysis field")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Analysis field created",
@@ -66,7 +64,6 @@ public class BIAnalysisFieldController {
     }
 
     @PutMapping
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Update analysis field", description = "Updates an existing analysis field")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Analysis field updated",
@@ -83,7 +80,6 @@ public class BIAnalysisFieldController {
     }
 
     @PutMapping({"/list"})
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Update analysis field list", description = "Updates a list of analysis fields")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Analysis fields updated",

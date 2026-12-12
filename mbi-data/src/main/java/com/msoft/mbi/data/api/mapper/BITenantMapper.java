@@ -22,6 +22,13 @@ public interface BITenantMapper {
     @Mapping(target = "databaseTypeValue", source = "databaseType", qualifiedByName = "databaseTypeToDatabaseTypeValue")
     BITenantEntity dtoToEntity(BITenantDTO dto);
 
+    @org.mapstruct.BeanMapping(nullValuePropertyMappingStrategy = org.mapstruct.NullValuePropertyMappingStrategy.IGNORE)
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "companyId", ignore = true)
+    @Mapping(target = "version", ignore = true)
+    @Mapping(target = "databaseType", ignore = true)
+    void updateEntityFromDto(BITenantDTO dto, @org.mapstruct.MappingTarget BITenantEntity entity);
+
     List<BITenantDTO> listEntityToDTOs(List<BITenantEntity> entities);
 
     @Mapping(target = "databaseType", source = "databaseTypeValue", qualifiedByName = "databaseTypeValueToDatabaseType")

@@ -12,13 +12,22 @@ import java.util.UUID;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
+@io.swagger.v3.oas.annotations.media.Schema(description = "Indicator (BI analysis) definition")
 public class IndicatorDTO {
 
+    @io.swagger.v3.oas.annotations.media.Schema(description = "Optimistic lock version", example = "1")
     private Long version;
 
+    @io.swagger.v3.oas.annotations.media.Schema(description = "Indicator code/ID", example = "1")
     private Integer code;
+
+    @io.swagger.v3.oas.annotations.media.Schema(description = "Indicator name", example = "Sales analysis")
     private String name;
+
+    @io.swagger.v3.oas.annotations.media.Schema(description = "Area ID", example = "1")
     private Integer areaCode;
+
+    @io.swagger.v3.oas.annotations.media.Schema(description = "Company ID", example = "1")
     private int companyId;
     private List<FieldDTO> fields;
     private FiltersDTO filters = new FiltersDTO();

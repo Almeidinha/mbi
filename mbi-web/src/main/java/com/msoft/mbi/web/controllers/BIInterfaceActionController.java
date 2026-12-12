@@ -25,7 +25,6 @@ public class BIInterfaceActionController {
     private final BIInterfaceActionService biInterfaceActionService;
 
     @GetMapping("/actions/{id}")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Get interface actions", description = "Retrieves the interface actions for a given interface ID")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Interface actions",

@@ -25,6 +25,18 @@
     <name>mbi</name>
     <description>mbi project</description>
 
+    <repositories>
+        <!-- Licensed vendor JARs (OpenEdge JDBC, Bestcode math parser) live here in Maven
+             layout because they cannot be published to public repositories. Build from the
+             repository root (or an IDE that sets maven.multiModuleProjectDirectory). -->
+        <repository>
+            <id>mbi-local-libs</id>
+            <url>file://${maven.multiModuleProjectDirectory}/libs</url>
+            <releases><enabled>true</enabled></releases>
+            <snapshots><enabled>false</enabled></snapshots>
+        </repository>
+    </repositories>
+
     <properties>
         <java.version>25</java.version>
         <lombok.version>1.18.48</lombok.version>

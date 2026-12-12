@@ -19,6 +19,7 @@ public class BIAreaServiceImpl implements BIAreaService {
 
     private final BIAreaRepository areaRepository;
     private final com.msoft.mbi.data.security.AccessPolicy access;
+    private final com.msoft.mbi.data.api.mapper.BIAreaMapper areaMapper;
 
     @Override
     public List<BIAreaEntity> findAll() {
@@ -29,10 +30,7 @@ public class BIAreaServiceImpl implements BIAreaService {
     public PageResult<BIAreaDTO> findAll(Pageable pageable) {
         return PageResult.from(
                 this.areaRepository.findByCompanyId(access.companyId(), pageable)
-                        .map(area -> new BIAreaDTO(area.getId(),
-                                area.getVersion() == null ? null : area.getVersion().intValue(),
-                                area.getCompanyId(),
-                                area.getDescription())));
+                        .map(areaMapper::biEntityToDTO));
     }
 
     @Override

@@ -22,8 +22,6 @@
             <groupId>com.bestcode</groupId>
             <artifactId>mathparser</artifactId>
             <version>1.0</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/src/main/resources/JbcParser-1.0.jar</systemPath>
         </dependency>
 
         <!-- https://mvnrepository.com/artifact/org.apache.poi/poi -->

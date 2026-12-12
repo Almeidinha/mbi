@@ -17,13 +17,9 @@
         <!-- Local licensed artifacts: include explicitly so the executable JAR is self-contained. -->
         <dependency>
             <groupId>com.bestcode</groupId><artifactId>mathparser</artifactId><version>1.0</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/../mbi-cube/src/main/resources/JbcParser-1.0.jar</systemPath>
         </dependency>
         <dependency>
             <groupId>com.ddtek.jdbc</groupId><artifactId>openedgejdbc</artifactId><version>1.0</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/../mbi-data/src/main/resources/libs/openedge.jar</systemPath>
         </dependency>
 
         <!--
@@ -104,7 +100,6 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
-                    <includeSystemScope>true</includeSystemScope>
                     <excludes>
                         <exclude>
                             <groupId>org.projectlombok</groupId>

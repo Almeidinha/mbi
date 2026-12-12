@@ -2,6 +2,7 @@ package com.msoft.mbi.web.controllers;
 
 import com.msoft.mbi.data.api.dtos.BIAreaDTO;
 import com.msoft.mbi.data.api.dtos.PageResult;
+import com.msoft.mbi.data.api.mapper.BIAreaMapper;
 import com.msoft.mbi.data.services.BIAreaService;
 import com.msoft.mbi.model.BIAreaEntity;
 import io.swagger.v3.oas.annotations.Operation;
@@ -17,9 +18,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.stream.Collectors;
-
 @Tag(name = "Areas", description = "BI area management operations")
 @RestController
 @RequestMapping("/api/v1/area")
@@ -27,17 +25,17 @@ import java.util.stream.Collectors;
 public class BIAreaController {
 
     private final BIAreaService areaService;
+    private final BIAreaMapper areaMapper;
 
     @GetMapping("/{id}")
     @Operation(summary = "Find area by ID", description = "Retrieves a BI area by its ID")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Area found",
                 content = @Content(schema = @Schema(implementation = BIAreaDTO.class))),
-        @ApiResponse(responseCode = "404", description = "Area not found")
+        @ApiResponse(responseCode = "403", description = "Area not found or not owned by the caller's company")
     })
     public ResponseEntity<BIAreaDTO> getArea(@Parameter(description = "Area ID", required = true) @PathVariable("id") Integer id) {
-        BIAreaEntity biArea = this.areaService.findById(id);
-        return ResponseEntity.ok(toDto(biArea));
+        return ResponseEntity.ok(areaMapper.biEntityToDTO(this.areaService.findById(id)));
     }
 
     @GetMapping("/all")
@@ -49,6 +47,7 @@ public class BIAreaController {
     }
 
     @PostMapping
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('ADMIN')")
     @Operation(summary = "Create area", description = "Creates a new BI area")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Area created",
@@ -56,54 +55,31 @@ public class BIAreaController {
         @ApiResponse(responseCode = "400", description = "Invalid input")
     })
     public ResponseEntity<BIAreaDTO> create(@RequestBody BIAreaDTO biArea){
-        BIAreaEntity entity = toEntity(biArea);
-        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(this.areaService.save(entity)));
+        BIAreaEntity entity = areaMapper.dtoToEntity(biArea);
+        return ResponseEntity.status(HttpStatus.CREATED).body(areaMapper.biEntityToDTO(this.areaService.save(entity)));
     }
 
     @PutMapping("/{id}")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('ADMIN')")
     @Operation(summary = "Update area", description = "Updates an existing BI area")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Area updated",
                 content = @Content(schema = @Schema(implementation = BIAreaDTO.class))),
-        @ApiResponse(responseCode = "404", description = "Area not found")
+        @ApiResponse(responseCode = "403", description = "Area not found or not owned by the caller's company")
     })
     public ResponseEntity<BIAreaDTO> update(@Parameter(description = "Area ID", required = true) @PathVariable Integer id, @RequestBody BIAreaDTO biArea){
-        BIAreaEntity entity = toEntity(biArea);
-        BIAreaEntity biAreaEntity = areaService.update(id, entity);
-
-        if (biAreaEntity != null) {
-            return ResponseEntity.ok(toDto(biAreaEntity));
-        }
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        BIAreaEntity biAreaEntity = areaService.update(id, areaMapper.dtoToEntity(biArea));
+        return ResponseEntity.ok(areaMapper.biEntityToDTO(biAreaEntity));
     }
 
     @DeleteMapping("/{id}")
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('ADMIN')")
     @Operation(summary = "Delete area", description = "Deletes a BI area by its ID")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Area deleted"),
-        @ApiResponse(responseCode = "404", description = "Area not found")
+        @ApiResponse(responseCode = "403", description = "Area not found or not owned by the caller's company")
     })
     public void delete(@Parameter(description = "Area ID", required = true) @PathVariable Integer id) {
         areaService.deleteById(id);
-    }
-
-    private BIAreaDTO toDto(BIAreaEntity entity) {
-        if (entity == null) return null;
-        return new BIAreaDTO(
-                entity.getId(),
-                entity.getVersion() == null ? null : entity.getVersion().intValue(),
-                entity.getCompanyId(),
-                entity.getDescription()
-        );
-    }
-
-    private BIAreaEntity toEntity(BIAreaDTO dto) {
-        if (dto == null) return null;
-        BIAreaEntity entity = new BIAreaEntity();
-        entity.setId(dto.getId());
-        entity.setVersion(dto.getVersion() == null ? null : dto.getVersion().longValue());
-        entity.setCompanyId(dto.getCompanyId());
-        entity.setDescription(dto.getDescription());
-        return entity;
     }
 }

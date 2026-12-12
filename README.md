@@ -30,7 +30,7 @@ The MySQL **metadata database** is distinct from an external **reporting databas
 - The checked-in Maven wrapper bootstrap is **3.3.4** and uses Maven **3.10.2**. A global Maven installation is optional.
 - MySQL is required for application startup and the existing context test. Compose pins MySQL **8.0.36**.
 - Docker with Compose is optional. The supplied full-stack Compose configuration also needs a separate frontend checkout.
-- Keep both bundled JARs available: `mbi-data/src/main/resources/libs/openedge.jar` and `mbi-cube/src/main/resources/JbcParser-1.0.jar`. They remain local licensed `system` dependencies; the web module explicitly packages both in `BOOT-INF/lib`.
+- Keep both licensed vendor JARs available in the project-local Maven repository: `libs/com/ddtek/jdbc/openedgejdbc/1.0/openedgejdbc-1.0.jar` and `libs/com/bestcode/mathparser/1.0/mathparser-1.0.jar`. They are consumed as ordinary dependencies (`com.ddtek.jdbc:openedgejdbc:1.0`, `com.bestcode:mathparser:1.0`) through the `mbi-local-libs` file repository declared in the parent POM; the web module packages both in `BOOT-INF/lib`. Build from the repository root so `maven.multiModuleProjectDirectory` resolves the repository path.
 
 On macOS, select the baseline JDK before building:
 
@@ -222,7 +222,7 @@ The backend listens at `http://localhost:5000` (override host port with `SPRING_
 
 MySQL's health check authenticates and selects the configured database before the backend starts. Compose's `--wait` verifies MySQL health and that the backend container is running; it is not an HTTP-readiness assertion for Spring. Check backend startup logs or an authenticated API request before relying on it. The backend image runs as a non-root OS user, using a Java 25 JRE and a separate Maven build stage. `.dockerignore` and explicit source copies exclude credentials, Git metadata, and host build outputs. BuildKit caches Maven downloads between builds.
 
-The container starts the executable archive with `java -jar /app/app.jar`; OpenEdge and Bestcode are included in `BOOT-INF/lib`. Local `systemPath` declarations remain until licensed artifacts can be published to an authorized repository. No source reload is configured in this image workflow: rerun `docker compose up -d --build back-end` after code changes.
+The container starts the executable archive with `java -jar /app/app.jar`; OpenEdge and Bestcode are included in `BOOT-INF/lib` as regular dependencies resolved from the project-local Maven repository (`libs/`). No source reload is configured in this image workflow: rerun `docker compose up -d --build back-end` after code changes.
 
 ### Optional frontend
 

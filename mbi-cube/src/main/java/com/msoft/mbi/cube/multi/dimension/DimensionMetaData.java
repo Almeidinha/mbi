@@ -88,6 +88,7 @@ public class DimensionMetaData extends ColumnMetaData {
         return this.referenceAxis == LINE;
     }
 
+    /** Values are dynamically typed by the cube engine; callers narrow the type themselves. */
     @SuppressWarnings("rawtypes")
     public DataType getDataType() {
         return dataType;

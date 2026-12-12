@@ -30,7 +30,6 @@ public class AnalysisController {
     private final BIIndService indService;
 
     @PostMapping("/new")
-    @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Create analysis", description = "Creates a new BI analysis (indicator definition)")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Analysis created",
@@ -43,7 +42,6 @@ public class AnalysisController {
     }
 
     @PutMapping("/{id}")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Edit analysis", description = "Updates an existing BI analysis")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Analysis updated",
@@ -51,16 +49,11 @@ public class AnalysisController {
         @ApiResponse(responseCode = "404", description = "Analysis not found")
     })
     public ResponseEntity<IndicatorDTO> editAnalysis(@Parameter(description = "Analysis ID", required = true) @PathVariable Integer id, @RequestBody AnalysisInput analysisInput) {
-        IndicatorDTO biIndEntity = this.analysisService.updateAnalysis(analysisInput, id);
-
-        if (biIndEntity != null) {
-            return ResponseEntity.ok(biIndEntity);
-        }
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        // updateAnalysis throws when absent or unauthorized; there is no null case to branch on.
+        return ResponseEntity.ok(this.analysisService.updateAnalysis(analysisInput, id));
     }
 
     @GetMapping("/{id}")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Find analysis by ID", description = "Retrieves a BI analysis by its ID")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Analysis found",
@@ -89,7 +82,6 @@ public class AnalysisController {
     }
 
     @GetMapping("/{id}/table")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Get analysis table as JSON", description = "Executes the analysis query and returns the result table as JSON")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Analysis table JSON",
@@ -108,7 +100,6 @@ public class AnalysisController {
     }
 
     @PostMapping("/{id}/table")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Get analysis table as JSON from DTO", description = "Executes an analysis table query from a provided IndicatorDTO")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Analysis table JSON",

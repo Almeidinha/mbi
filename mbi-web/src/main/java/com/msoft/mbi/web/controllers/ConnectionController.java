@@ -24,6 +24,7 @@ import java.util.UUID;
 @Tag(name = "Connections", description = "Reporting database connection (tenant) management operations")
 @RestController
 @RequestMapping("/api/v1/connection")
+@org.springframework.security.access.prepost.PreAuthorize("hasAuthority('ADMIN')")
 @RequiredArgsConstructor
 public class ConnectionController {
 
@@ -31,7 +32,6 @@ public class ConnectionController {
     private final BITenantMapper tenantMapper;
 
     @GetMapping("/list")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "List connections", description = "Retrieves a paginated list of database connections for the current company")
     @ApiResponse(responseCode = "200", description = "Paginated connection list",
             content = @Content(schema = @Schema(implementation = PageResult.class)))
@@ -48,23 +48,18 @@ public class ConnectionController {
     }
 
     @GetMapping("/{id}")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Find connection by ID", description = "Retrieves a database connection by its UUID")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Connection found",
                 content = @Content(schema = @Schema(implementation = BITenantDTO.class))),
-        @ApiResponse(responseCode = "404", description = "Connection not found")
+        @ApiResponse(responseCode = "403", description = "Connection not found or not owned by the caller's company")
     })
     public ResponseEntity<BITenantDTO> getConnection(@Parameter(description = "Connection UUID", required = true) @PathVariable("id") String id) {
-        BITenantEntity entity = biTenantService.findById(UUID.fromString(id));
-        if (entity != null) {
-            return ResponseEntity.ok(tenantMapper.biEntityToDTO(entity));
-        }
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        // findById throws when absent or foreign; there is no null case to branch on.
+        return ResponseEntity.ok(tenantMapper.biEntityToDTO(biTenantService.findById(UUID.fromString(id))));
     }
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Create connection", description = "Creates a new database connection")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Connection created",
@@ -76,7 +71,6 @@ public class ConnectionController {
     }
 
     @PutMapping({"/{id}"})
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Update connection", description = "Updates an existing database connection")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Connection updated",
@@ -93,7 +87,6 @@ public class ConnectionController {
     }
 
     @PatchMapping({"/{id}"})
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Patch connection", description = "Partially updates an existing database connection")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Connection patched",

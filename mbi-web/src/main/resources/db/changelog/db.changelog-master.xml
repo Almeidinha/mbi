@@ -15,4 +15,5 @@
    </changeSet>
    <include file="/db/changelog/concurrency.xml"/>
    <include file="/db/changelog/jpa-relations.xml"/>
+   <include file="/db/changelog/audit-timestamps.xml"/>
 </databaseChangeLog>

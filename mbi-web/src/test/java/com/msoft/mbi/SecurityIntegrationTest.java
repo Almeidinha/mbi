@@ -160,6 +160,17 @@ class SecurityIntegrationTest {
                 .andExpect(status().isOk()).andExpect(header().string("Access-Control-Allow-Origin","http://localhost:3000"));
     }
 
+    @Test
+    void openApiContractIsExposedAndPinsCoreRoutes() throws Exception {
+        http.perform(get("/v3/api-docs")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/api/v1/auth/signin']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/analysis/{id}']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/indicator/list']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/connection/list']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/group/all']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/user/{id}']").exists());
+    }
+
     @Test @WithMockUser(username="admin@test.invalid",authorities="ADMIN")
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
     void analysisCreationRollsBackWhenPermissionPersistenceFails() {

@@ -56,25 +56,18 @@ public class BIUserController {
     }
 
     @GetMapping("/{id}")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Find user by ID", description = "Retrieves a user by their ID")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "User found",
                 content = @Content(schema = @Schema(implementation = BIUserDTO.class))),
-        @ApiResponse(responseCode = "404", description = "User not found")
+        @ApiResponse(responseCode = "403", description = "User not found or not owned by the caller's company")
     })
     public ResponseEntity<BIUserDTO> getUserById(@Parameter(description = "User ID", required = true) @PathVariable("id") Integer id) {
-        BIUserDTO biUserDTO =  this.biUserService.findById(id);
-
-        if (biUserDTO != null) {
-            return ResponseEntity.ok(biUserDTO);
-        }
-
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        // findById throws when absent or foreign; there is no null case to branch on.
+        return ResponseEntity.ok(this.biUserService.findById(id));
     }
 
     @GetMapping("/all")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "List all users", description = "Retrieves a paginated list of users for the current company")
     @ApiResponse(responseCode = "200", description = "Paginated user list",
             content = @Content(schema = @Schema(implementation = PageResult.class)))
@@ -92,7 +85,7 @@ public class BIUserController {
     }
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('ADMIN')")
     @Operation(summary = "Create user", description = "Creates a new user")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "User created",
@@ -104,7 +97,7 @@ public class BIUserController {
     }
 
     @PutMapping({"/{id}"})
-    @ResponseStatus(HttpStatus.OK)
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('ADMIN')")
     @Operation(summary = "Update user", description = "Updates an existing user")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "User updated",
@@ -121,7 +114,7 @@ public class BIUserController {
     }
 
     @PatchMapping({"/{id}"})
-    @ResponseStatus(HttpStatus.OK)
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('ADMIN')")
     @Operation(summary = "Patch user", description = "Partially updates an existing user")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "User patched",
@@ -138,6 +131,7 @@ public class BIUserController {
 
     @DeleteMapping({"/{id}"})
     @ResponseStatus(HttpStatus.OK)
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('ADMIN')")
     @Operation(summary = "Delete user", description = "Deletes a user by ID")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "User deleted"),

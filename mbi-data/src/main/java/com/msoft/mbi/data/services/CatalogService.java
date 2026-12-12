@@ -30,6 +30,7 @@ public class CatalogService {
     private final BIUserMapper userMapper;
     private final BIUserGroupMapper groupMapper;
     private final BITenantMapper tenantMapper;
+    private final com.msoft.mbi.data.api.mapper.BIAreaMapper areaMapper;
 
     private static Pageable page(int page, int size) {
         if (page < 0 || size < 1 || size > 100 || (long) page * size > Integer.MAX_VALUE)
@@ -53,8 +54,7 @@ public class CatalogService {
     }
     public PageResult<BIAreaDTO> areas(int page, int size) {
         Pageable request = page(page, size);
-        return PageResult.from(areas.findByCompanyId(access.companyId(), request)
-                .map(area -> new BIAreaDTO(area.getId(), area.getVersion() == null ? null : area.getVersion().intValue(), area.getCompanyId(), area.getDescription())));
+        return PageResult.from(areas.findByCompanyId(access.companyId(), request).map(areaMapper::biEntityToDTO));
     }
     public PageResult<BITenantDTO> connections(int page, int size) {
         Pageable request = page(page, size);

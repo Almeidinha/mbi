@@ -63,23 +63,8 @@ public class BITenantServiceImpl implements BITenantService {
         com.msoft.mbi.data.security.Versions.requireCurrent(
                 dto.getVersion() == null ? null : dto.getVersion().longValue(),
                 existing.getVersion());
-        // Password is write-only in responses; an omitted value retains the secret.
-        if (dto.getPassword() != null) existing.setPassword(dto.getPassword());
-        existing.setConnectionName(dto.getConnectionName());
-        existing.setDatabaseTypeValue(dto.getDatabaseTypeValue());
-        existing.setUrl(dto.getUrl());
-        existing.setHost(dto.getHost());
-        existing.setInstance(dto.getInstance());
-        existing.setDatabaseName(dto.getDatabaseName());
-        existing.setService(dto.getService());
-        existing.setInformixServer(dto.getInformixServer());
-        existing.setInformixOnline(dto.getInformixOnline());
-        existing.setPort(dto.getPort());
-        existing.setSid(dto.getSid());
-        existing.setDateFormat(dto.getDateFormat());
-        existing.setDecimalSeparator(dto.getDecimalSeparator());
-        existing.setExtraProperties(dto.getExtraProperties());
-        existing.setUsername(dto.getUsername());
+        // Nulls are ignored, including the write-only password: an omitted value retains the secret.
+        tenantMapper.updateEntityFromDto(dto, existing);
         existing.setId(id);
         connectionPolicy.validate(existing);
         return tenantMapper.biEntityToDTO(tenantRepository.saveAndFlush(existing));

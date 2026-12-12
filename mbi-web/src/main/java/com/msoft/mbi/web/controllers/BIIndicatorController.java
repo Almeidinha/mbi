@@ -29,7 +29,6 @@ public class BIIndicatorController {
     private final BIIndService indService;
 
     @GetMapping("/list")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "List indicators", description = "Retrieves a paginated list of indicators visible to the current user")
     @ApiResponse(responseCode = "200", description = "Paginated indicator list",
             content = @Content(schema = @Schema(implementation = PageResult.class)))
@@ -38,7 +37,6 @@ public class BIIndicatorController {
     }
 
     @GetMapping("/dto/list")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "List indicator DTOs", description = "Retrieves a list of indicator logic DTOs")
     @ApiResponse(responseCode = "200", description = "Indicator DTO list",
             content = @Content(schema = @Schema(implementation = IndicatorDTO.class)))
@@ -47,7 +45,6 @@ public class BIIndicatorController {
     }
 
     @GetMapping("/{id}")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Find indicator by ID", description = "Retrieves an indicator by its ID")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Indicator found",
@@ -63,7 +60,6 @@ public class BIIndicatorController {
     }
 
     @GetMapping("/dto/{id}")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Find indicator logic DTO by ID", description = "Retrieves an indicator logic DTO by its ID")
     @ApiResponse(responseCode = "200", description = "Indicator logic DTO",
             content = @Content(schema = @Schema(implementation = IndicatorDTO.class)))
@@ -71,7 +67,7 @@ public class BIIndicatorController {
         return ResponseEntity.ok(this.indService.getBIIndLogicDTO(id));
     }
 
-    @GetMapping("/{id}/sequence/{hasSequence}")
+    @PostMapping("/{id}/sequence/{hasSequence}")
     @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Change sequence flag", description = "Toggles the uses_sequence flag on an indicator")
     public void changeSequence(@Parameter(description = "Indicator ID", required = true) @PathVariable Integer id,
@@ -79,8 +75,17 @@ public class BIIndicatorController {
         this.indService.changeSequence(id, hasSequence);
     }
 
-    @GetMapping("/description/list")
+    /** @deprecated Mutating via GET; use POST. Retained for existing clients. */
+    @Deprecated
+    @GetMapping("/{id}/sequence/{hasSequence}")
     @ResponseStatus(HttpStatus.OK)
+    @Operation(summary = "Change sequence flag (deprecated)", description = "Deprecated GET form of the sequence change; use POST.",
+            deprecated = true)
+    public void changeSequenceLegacy(@PathVariable Integer id, @PathVariable boolean hasSequence) {
+        this.indService.changeSequence(id, hasSequence);
+    }
+
+    @GetMapping("/description/list")
     @Operation(summary = "List indicator descriptions", description = "Retrieves a list of indicator descriptions with area information")
     @ApiResponse(responseCode = "200", description = "Indicator description list",
             content = @Content(schema = @Schema(implementation = BIIndInfoDTO.class)))
@@ -93,7 +98,6 @@ public class BIIndicatorController {
     }
 
     @GetMapping("/summary/list")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "List indicator summaries", description = "Retrieves a list of indicator summaries")
     @ApiResponse(responseCode = "200", description = "Indicator summary list",
             content = @Content(schema = @Schema(implementation = BIIndSummary.class)))
@@ -106,7 +110,6 @@ public class BIIndicatorController {
     }
 
     @GetMapping("/summary/test")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "List indicator summaries (test)", description = "Retrieves a list of indicator summaries (test endpoint)")
     @ApiResponse(responseCode = "200", description = "Indicator summary list",
             content = @Content(schema = @Schema(implementation = BIIndSummary.class)))

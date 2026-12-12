@@ -20,14 +20,12 @@ public class BIDimMetricRestrictionController {
     private final MetricDimensionRestrictionEntityMapper restrictionMapper;
 
     @GetMapping("{indicatorId}/all")
-    @ResponseStatus(HttpStatus.OK)
     public ResponseEntity<List<MetricDimensionRestrictionEntityDTO>> findAllByIndicatorId(@PathVariable Integer indicatorId) {
         List<MetricDimensionRestrictionEntityDTO> metricRestrictions = this.restrictionService.findAllByIndicatorId(indicatorId);
         return ResponseEntity.ok(metricRestrictions);
     }
 
     @PostMapping("/list/save")
-    @ResponseStatus(HttpStatus.OK)
     public ResponseEntity<List<MetricDimensionRestrictionEntityDTO>> saveAll(@RequestBody List<MetricDimensionRestrictionEntityDTO> restrictionEntities) {
         List<BIDimMetricRestrictionEntity> metricRestrictions = this.restrictionService.saveAll(restrictionMapper.listDTOToEntities(restrictionEntities));
         return ResponseEntity.ok(restrictionMapper.listEntityToDTOs(metricRestrictions));
@@ -40,7 +38,6 @@ public class BIDimMetricRestrictionController {
     }
 
     @PostMapping("/save")
-    @ResponseStatus(HttpStatus.OK)
     public ResponseEntity<MetricDimensionRestrictionEntityDTO> save(@RequestBody MetricDimensionRestrictionEntityDTO restrictionEntity) {
         BIDimMetricRestrictionEntity metricRestriction = this.restrictionService.save(restrictionMapper.dtoToEntity((restrictionEntity)));
         return ResponseEntity.ok(restrictionMapper.biEntityToDTO(metricRestriction));

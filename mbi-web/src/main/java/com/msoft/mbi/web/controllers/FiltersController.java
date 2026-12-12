@@ -28,7 +28,6 @@ public class FiltersController {
     private final FiltersService filtersService;
 
     @GetMapping("/{indicatorId}")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Get filters for indicator", description = "Retrieves the filters associated with an indicator")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Filters found",
@@ -41,7 +40,6 @@ public class FiltersController {
     }
 
     @PostMapping("/{indicatorId}")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Get filters from indicator DTO", description = "Retrieves filters derived from an indicator DTO")
     @ApiResponse(responseCode = "200", description = "Filters",
             content = @Content(schema = @Schema(implementation = FiltersDTO.class)))
@@ -51,7 +49,6 @@ public class FiltersController {
     }
 
     @PostMapping("/{indicatorId}/update")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Update indicator filters", description = "Updates the filters for an indicator")
     @ApiResponse(responseCode = "200", description = "Filters updated")
     public ResponseEntity<FiltersDTO> updateIndFilters(@Parameter(description = "Indicator ID", required = true) @PathVariable Integer indicatorId, @RequestBody FiltersDTO dto) {
@@ -60,7 +57,6 @@ public class FiltersController {
     }
 
     @PostMapping(value = "/build", produces = "application/json;charset=UTF-8", consumes = "application/json;charset=UTF-8")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Build filters", description = "Builds filters from a filter builder input")
     @ApiResponse(responseCode = "200", description = "Built filters",
             content = @Content(schema = @Schema(implementation = FiltersDTO.class)))
@@ -69,7 +65,6 @@ public class FiltersController {
     }
 
     @PostMapping(value = "/remove", produces = "application/json;charset=UTF-8", consumes = "application/json;charset=UTF-8")
-    @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Remove filter", description = "Removes a filter from a filter builder input")
     @ApiResponse(responseCode = "200", description = "Filter removed",
             content = @Content(schema = @Schema(implementation = FiltersDTO.class)))
