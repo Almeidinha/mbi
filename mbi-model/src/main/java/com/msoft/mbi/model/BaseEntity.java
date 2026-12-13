@@ -16,11 +16,10 @@ import java.util.Date;
 @AllArgsConstructor
 public class BaseEntity implements Serializable {
 
-    @Temporal(value = TemporalType.TIMESTAMP)
+    // java.util.Date maps to TIMESTAMP by default; @Temporal is deprecated in Hibernate 7.
     @Column(name = "CREATED_AT")
     private Date createdAt;
 
-    @Temporal(value = TemporalType.TIMESTAMP)
     @Column(name = "UPDATED_AT")
     private Date updatedAt;
 

@@ -85,10 +85,10 @@ public class AnalysisController {
     @Operation(summary = "Get analysis table as JSON", description = "Executes the analysis query and returns the result table as JSON")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Analysis table JSON",
-                content = @Content(schema = @Schema(implementation = ObjectNode.class))),
+                content = @Content(schema = @Schema(type = "object", description = "Report table JSON"))),
         @ApiResponse(responseCode = "404", description = "Analysis not found")
     })
-    public ResponseEntity<ObjectNode> getJsonTable(@Parameter(description = "Analysis ID", required = true) @PathVariable Integer id) {
+    public ResponseEntity<Object> getJsonTable(@Parameter(description = "Analysis ID", required = true) @PathVariable Integer id) {
         IndicatorDTO dto = this.indService.getBIIndLogicDTO(id);
 
         ObjectNode table = this.analysisService.getTableAsJson(dto);
@@ -103,11 +103,11 @@ public class AnalysisController {
     @Operation(summary = "Get analysis table as JSON from DTO", description = "Executes an analysis table query from a provided IndicatorDTO")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Analysis table JSON",
-                content = @Content(schema = @Schema(implementation = ObjectNode.class))),
+                content = @Content(schema = @Schema(type = "object", description = "Report table JSON"))),
         @ApiResponse(responseCode = "404", description = "Analysis not found")
     })
-    public ResponseEntity<ObjectNode> getJsonTableFromInd(@Parameter(description = "Analysis ID", required = true) @PathVariable Integer id,
-                                                          @RequestBody(required = false) IndicatorDTO dto) {
+    public ResponseEntity<Object> getJsonTableFromInd(@Parameter(description = "Analysis ID", required = true) @PathVariable Integer id,
+                                                      @RequestBody(required = false) IndicatorDTO dto) {
         if (dto != null) {
             access.requireAdmin();
             access.requireIndicator(id, true);
