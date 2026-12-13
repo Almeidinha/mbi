@@ -19,7 +19,7 @@ public interface BITenantMapper {
     @Mapping(target = "databaseType", source = "databaseTypeValue", qualifiedByName = "databaseTypeValueToDatabaseType")
     BITenantDTO biEntityToDTO(BITenantEntity entity);
 
-    @Mapping(target = "databaseTypeValue", source = "databaseType", qualifiedByName = "databaseTypeToDatabaseTypeValue")
+    @Mapping(target = "databaseType", ignore = true)
     BITenantEntity dtoToEntity(BITenantDTO dto);
 
     @org.mapstruct.BeanMapping(nullValuePropertyMappingStrategy = org.mapstruct.NullValuePropertyMappingStrategy.IGNORE)
