@@ -2,6 +2,7 @@ package com.msoft.mbi.data.services.impl;
 
 import com.msoft.mbi.data.api.dtos.BITenantDTO;
 import com.msoft.mbi.data.api.dtos.ConnectionListDTO;
+import com.msoft.mbi.data.api.dtos.ConnectionTestResult;
 import com.msoft.mbi.data.api.dtos.PageResult;
 import com.msoft.mbi.data.api.mapper.BITenantMapper;
 import com.msoft.mbi.data.repositories.BITenantRepository;
@@ -83,6 +84,25 @@ public class BITenantServiceImpl implements BITenantService {
         if (patchDto.getUrl() != null) entity.setUrl(patchDto.getUrl());
         connectionPolicy.validate(entity);
         return tenantMapper.biEntityToDTO(tenantRepository.saveAndFlush(entity));
+    }
+
+    @Override
+    public ConnectionTestResult testConnection(BITenantDTO dto) {
+        access.requireAdmin();
+        // Reuse the connection policy (URL prefix + host allowlist + options) so
+        // this endpoint can't be used to reach arbitrary hosts.
+        BITenantEntity entity = tenantMapper.dtoToEntity(dto);
+        try {
+            connectionPolicy.validate(entity);
+        } catch (IllegalArgumentException exception) {
+            return new ConnectionTestResult(false, exception.getMessage());
+        }
+        try (java.sql.Connection connection =
+                     java.sql.DriverManager.getConnection(dto.getUrl(), dto.getUsername(), dto.getPassword())) {
+            return new ConnectionTestResult(true, "Connection successful");
+        } catch (Exception exception) {
+            return new ConnectionTestResult(false, exception.getMessage());
+        }
     }
 
     @Override public void delete(BITenantEntity entity) { deleteById(entity.getId()); }

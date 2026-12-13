@@ -101,6 +101,16 @@ public class ConnectionController {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
     }
 
+    @PostMapping("/test")
+    @Operation(summary = "Test connection", description = "Attempts to open a JDBC connection with the supplied settings")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Test result",
+                content = @Content(schema = @Schema(implementation = com.msoft.mbi.data.api.dtos.ConnectionTestResult.class)))
+    })
+    public ResponseEntity<com.msoft.mbi.data.api.dtos.ConnectionTestResult> test(@RequestBody BITenantDTO biTenant){
+        return ResponseEntity.ok(biTenantService.testConnection(biTenant));
+    }
+
     @DeleteMapping({"/{id}"})
     @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Delete connection", description = "Deletes a database connection by its UUID")

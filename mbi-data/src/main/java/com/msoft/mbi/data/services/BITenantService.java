@@ -2,6 +2,7 @@ package com.msoft.mbi.data.services;
 
 import com.msoft.mbi.data.api.dtos.BITenantDTO;
 import com.msoft.mbi.data.api.dtos.ConnectionListDTO;
+import com.msoft.mbi.data.api.dtos.ConnectionTestResult;
 import com.msoft.mbi.data.api.dtos.PageResult;
 import com.msoft.mbi.model.BITenantEntity;
 
@@ -25,6 +26,8 @@ public interface BITenantService {
     BITenantDTO update(UUID id, BITenantDTO biTenant);
 
     BITenantDTO patch(UUID id, BITenantDTO biTenant);
+
+    ConnectionTestResult testConnection(BITenantDTO biTenant);
 
     void delete(BITenantEntity biTenant);
 
