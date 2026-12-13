@@ -1,0 +1,3 @@
+# Contoso BI / sample SQL Server backups go here (ignored by git).
+# Example: ContosoRetailDW.bak, ContosoDW.bak
+# Restore with: bash samples/mssql/restore-contoso.sh

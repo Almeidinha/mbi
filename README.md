@@ -161,8 +161,10 @@ For analysis creation, consult `AnalysisInput`: it includes `connectionId`, `nam
 `DatabaseType` declares MySQL, SQL Server, Oracle, PostgreSQL, DB2, Informix, and OpenEdge. Driver availability is narrower than that list:
 
 - Maven includes MySQL, SQL Server, and Oracle JDBC dependencies.
-- OpenEdge is supplied as a local system JAR and included in the executable JAR's runtime classpath.
+- OpenEdge is supplied from the project-local Maven repository (`libs/`) and included in the executable JAR's runtime classpath.
 - PostgreSQL, DB2, and Informix drivers are not declared in the POMs. Their enum entries alone do not make those connections operational.
+
+Disposable sample databases (SQL Server with Contoso BI support, PostgreSQL, MySQL) for development and example indicators are documented in [samples/README.md](samples/README.md).
 - MySQL enum value **0** now resolves correctly for newly submitted and reloaded connections; the transient type is derived from the stored numeric value.
 
 Use reporting credentials restricted by the database server to the required read-only data. Connection and SQL authoring require ADMIN authority; ordinary users cannot submit arbitrary table DTO overrides or persist filter SQL. `MBI_REPORTING_ALLOWED_HOSTS` is an exact, comma-separated host allowlist set by the operator; empty disables reporting connections. Network JDBC URLs must match the selected driver; user-info, multi-host URLs, and unsupported driver properties are rejected. The current validator requires Oracle service URLs in `jdbc:oracle:thin:@//host:port/service` form. SQL guards reject comments, multiple statements, known writes/file operations, and common delay functions; JDBC requests read-only connections with a configurable `mbi.reporting.query-timeout-seconds` (default 30). These are defense-in-depth controls, not a general SQL sandbox. Trusted reporting authors and database-enforced read-only grants remain required. Dynamic filter and macro values now use typed JDBC parameters, and report execution/cube rendering have explicit resource limits described below. Administrator-authored SQL structure still requires trusted authors and database-enforced read-only privileges.

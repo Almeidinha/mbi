@@ -1,0 +1,76 @@
+# Sample reporting databases for development, demos and example indicators.
+# These are EXTERNAL reporting databases (what MBI queries), not the metadata DB.
+#
+# Start only what you need, e.g.:
+#   docker compose -f docker-compose.samples.yml --profile mssql up -d
+#   docker compose -f docker-compose.samples.yml --profile postgres up -d
+#   docker compose -f docker-compose.samples.yml --profile mysql up -d
+# Stop (keeps data):
+#   docker compose -f docker-compose.samples.yml --profile mssql down
+# See samples/README.md for credentials, seeding and sample datasets.
+services:
+  mssql:
+    profiles: ["mssql"]
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-MbiDev!Passw0rd}
+      MSSQL_PID: Developer
+    ports:
+      - "127.0.0.1:${MSSQL_LOCAL_PORT:-1433}:1433"
+    volumes:
+      - mssql-data:/var/opt/mssql
+      # Put Contoso BI .bak files here to restore them (see samples/mssql/restore-contoso.sh).
+      - ./samples/mssql/backups:/backups:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -C -Q "SELECT 1" > /dev/null 2>&1 || /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -Q "SELECT 1" > /dev/null 2>&1'
+      start_period: 30s
+      interval: 10s
+      timeout: 10s
+      retries: 15
+
+  postgres:
+    profiles: ["postgres"]
+    image: postgres:14.7-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-mbi_demo}
+      POSTGRES_USER: ${POSTGRES_USER:-mbi}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mbi}
+    ports:
+      - "127.0.0.1:${POSTGRES_LOCAL_PORT:-5432}:5432"
+    volumes:
+      - postgres-samples-data:/var/lib/postgresql/data
+      - ./samples/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mysql:
+    profiles: ["mysql"]
+    image: mysql:8.0.36
+    environment:
+      MYSQL_DATABASE: ${SAMPLE_MYSQL_DATABASE:-mbi_demo}
+      MYSQL_ROOT_PASSWORD: ${SAMPLE_MYSQL_ROOT_PASSWORD:-mbi}
+    ports:
+      # 3308 avoids clashing with the metadata MySQL (3306/3307).
+      - "127.0.0.1:${SAMPLE_MYSQL_LOCAL_PORT:-3308}:3306"
+    volumes:
+      - mysql-samples-data:/var/lib/mysql
+      - ./samples/mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" mysql --protocol=TCP --host=127.0.0.1 --user=root --database="$$MYSQL_DATABASE" --execute="SELECT 1" > /dev/null'
+      start_period: 30s
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  mssql-data:
+  postgres-samples-data:
+  mysql-samples-data:

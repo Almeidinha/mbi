@@ -35,3 +35,6 @@ build/
 .env
 .env.*
 !.env.example
+
+# SQL Server sample backups (download separately, see samples/README.md)
+samples/mssql/backups/*.bak
