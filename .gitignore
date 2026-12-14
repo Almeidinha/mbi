@@ -38,3 +38,5 @@ build/
 
 # SQL Server sample backups (download separately, see samples/README.md)
 samples/mssql/backups/*.bak
+samples/mssql/backups/Data Dictionary of Contoso BI demo dataset for Retail Industry.xlsx
+samples/mssql/backups/ContosoBIdemoBAK.exe

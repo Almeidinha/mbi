@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.*;
 public class BIUserGroupController {
 
     private final BIUserGroupService userGroupService;
+    private final com.msoft.mbi.data.services.PermissionService permissionService;
 
 
     @GetMapping("/{id}")
@@ -71,6 +72,21 @@ public class BIUserGroupController {
     })
     public BIUserGroupDTO update(@Parameter(description = "User group ID", required = true) @PathVariable Integer id, @RequestBody BIUserGroupDTO userGroupDTO){
         return userGroupService.update(id, userGroupDTO);
+    }
+
+    @PatchMapping({"/{id}/interface/{interfaceId}"})
+    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('ADMIN')")
+    @Operation(summary = "Update group interface permission", description = "Sets the permission level (action-weight bitmask) for a user group on an interface")
+    @ApiResponses({
+        @ApiResponse(responseCode = "204", description = "Permission updated"),
+        @ApiResponse(responseCode = "403", description = "Access denied")
+    })
+    public ResponseEntity<Void> updateInterfacePermission(
+            @Parameter(description = "User group ID", required = true) @PathVariable Integer id,
+            @Parameter(description = "Interface ID", required = true) @PathVariable Integer interfaceId,
+            @RequestBody com.msoft.mbi.data.api.dtos.PermissionLevelDTO body) {
+        permissionService.updateGroupInterfacePermission(id, interfaceId, body.permissionLevel());
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping({"/{id}"})
