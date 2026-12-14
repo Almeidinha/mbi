@@ -90,10 +90,11 @@ public class AnalysisController {
     })
     public ResponseEntity<Object> getJsonTable(@Parameter(description = "Analysis ID", required = true) @PathVariable Integer id,
                                                @Parameter(description = "Page (0-based); omit for the full table") @RequestParam(required = false) Integer page,
-                                               @Parameter(description = "Page size; omit for the full table") @RequestParam(required = false) Integer size) {
+                                               @Parameter(description = "Page size; omit for the full table") @RequestParam(required = false) Integer size,
+                                               @Parameter(description = "Evict the cached table and re-run the analysis") @RequestParam(required = false, defaultValue = "false") boolean refresh) {
         IndicatorDTO dto = this.indService.getBIIndLogicDTO(id);
 
-        ObjectNode table = this.analysisService.getTableAsJson(dto, page, size);
+        ObjectNode table = this.analysisService.getTableAsJson(dto, page, size, refresh);
 
         if (table != null) {
             return ResponseEntity.ok(table);

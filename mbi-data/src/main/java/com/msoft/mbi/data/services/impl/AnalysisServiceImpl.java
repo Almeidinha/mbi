@@ -136,16 +136,20 @@ public class AnalysisServiceImpl implements AnalysisService {
 
     @Override
     public ObjectNode getTableAsJson(IndicatorDTO dto) {
-        return getTableAsJson(dto, null, null);
+        return getTableAsJson(dto, null, null, false);
     }
 
     @Override
-    public ObjectNode getTableAsJson(IndicatorDTO dto, Integer page, Integer size) {
+    public ObjectNode getTableAsJson(IndicatorDTO dto, Integer page, Integer size, boolean refresh) {
         BIIndEntity saved = access.requireIndicator(dto.getCode(), false);
         if (!Objects.equals(saved.getConnectionId(), dto.getTenantId())) access.requireAdmin();
         access.requireConnection(dto.getTenantId());
 
         com.msoft.mbi.data.query.ReportInputValidator.validate(dto);
+
+        if (refresh) {
+            tableCache.remove(dto.getCode());
+        }
 
         ObjectNode fullTable = getCachedTable(dto);
 

@@ -18,8 +18,9 @@ public interface AnalysisService {
 
     /**
      * Executes the analysis once, caches the full table, and returns a page.
-     * Passing null page/size returns the full table (uncached shape).
+     * Passing null page/size returns the full table. When {@code refresh} is true
+     * the cached table for this analysis is evicted first (forces a re-run).
      */
-    ObjectNode getTableAsJson(IndicatorDTO dto, Integer page, Integer size);
+    ObjectNode getTableAsJson(IndicatorDTO dto, Integer page, Integer size, boolean refresh);
 
 }
