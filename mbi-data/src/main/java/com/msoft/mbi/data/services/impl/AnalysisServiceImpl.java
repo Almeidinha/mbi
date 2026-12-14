@@ -1,6 +1,8 @@
 package com.msoft.mbi.data.services.impl;
 
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 import com.msoft.mbi.data.api.data.*;
 import com.msoft.mbi.data.api.data.inputs.AnalysisInput;
@@ -18,6 +20,7 @@ import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Log4j2
 @Service
@@ -40,6 +43,13 @@ public class AnalysisServiceImpl implements AnalysisService {
     private final BIIndToIndicatorDTOMapper biIndToIndicatorDTOMapper;
     private final IndicatorMapper indicatorMapper;
     private final BIAnalysisFieldToFieldDTOMapper biAnalysisFieldToFieldDTOMapper;
+
+    // Cache the fully computed table per analysis so pages don't re-execute the report.
+    private static final long TABLE_CACHE_TTL_MS = 5 * 60 * 1000L;
+    private static final int TABLE_CACHE_MAX_ENTRIES = 32;
+    private final Map<Integer, CachedTable> tableCache = new ConcurrentHashMap<>();
+
+    private record CachedTable(long timestamp, ObjectNode table) {}
 
     @Override
     @org.springframework.transaction.annotation.Transactional
@@ -80,6 +90,7 @@ public class AnalysisServiceImpl implements AnalysisService {
         validateInput(analysisInput);
         com.msoft.mbi.data.security.Versions.requireCurrent(analysisInput.getVersion(), biIndEntity.getVersion());
         revisions.touch(id);
+        tableCache.remove(id);
 
         int currentUserId = this.userService.getCurrentUserId();
         biIndEntity.setLastUpdatedUser(currentUserId);
@@ -125,27 +136,83 @@ public class AnalysisServiceImpl implements AnalysisService {
 
     @Override
     public ObjectNode getTableAsJson(IndicatorDTO dto) {
+        return getTableAsJson(dto, null, null);
+    }
+
+    @Override
+    public ObjectNode getTableAsJson(IndicatorDTO dto, Integer page, Integer size) {
         BIIndEntity saved = access.requireIndicator(dto.getCode(), false);
         if (!Objects.equals(saved.getConnectionId(), dto.getTenantId())) access.requireAdmin();
         access.requireConnection(dto.getTenantId());
 
         com.msoft.mbi.data.query.ReportInputValidator.validate(dto);
 
-        try {
+        ObjectNode fullTable = getCachedTable(dto);
 
+        ObjectNode resultNode = objectMapper.createObjectNode();
+        resultNode.set("indicator", objectMapper.valueToTree(dto));
+
+        // No paging requested: return the full table (unchanged shape).
+        if (page == null || size == null) {
+            resultNode.set("table", fullTable);
+            return resultNode;
+        }
+
+        JsonNode rowsNode = fullTable.get("rows");
+        List<JsonNode> dataRows = new ArrayList<>();
+        List<JsonNode> totalRows = new ArrayList<>();
+        if (rowsNode != null && rowsNode.isArray()) {
+            for (JsonNode row : rowsNode) {
+                (isTotalRow(row) ? totalRows : dataRows).add(row);
+            }
+        }
+
+        int total = dataRows.size();
+        int safeSize = Math.max(1, size);
+        int from = Math.max(0, Math.min(page * safeSize, total));
+        int to = Math.min(from + safeSize, total);
+
+        ObjectNode pageTable = fullTable.deepCopy();
+        ArrayNode pageRows = pageTable.putArray("rows");
+        for (int i = from; i < to; i++) {
+            pageRows.add(dataRows.get(i));
+        }
+
+        ObjectNode meta = resultNode.putObject("meta");
+        meta.put("page", page);
+        meta.put("size", safeSize);
+        meta.put("totalRows", total);
+        meta.put("totalPages", (int) Math.ceil(total / (double) safeSize));
+
+        ArrayNode totals = resultNode.putArray("totals");
+        totalRows.forEach(totals::add);
+
+        resultNode.set("table", pageTable);
+        return resultNode;
+    }
+
+    private ObjectNode getCachedTable(IndicatorDTO dto) {
+        int id = dto.getCode();
+        long now = System.currentTimeMillis();
+
+        CachedTable cached = tableCache.get(id);
+        if (cached != null && now - cached.timestamp() < TABLE_CACHE_TTL_MS) {
+            return cached.table();
+        }
+
+        try {
             BITenantEntity biTenant = tenantService.findById(dto.getTenantId());
             Indicator ind = indicatorMapper.dtoToIndicator(dto);
 
-            ObjectNode table = reportExecutor.execute(ind,biTenant,report -> report.getJsonTable(true));
+            ObjectNode table = reportExecutor.execute(ind, biTenant, report -> report.getJsonTable(true));
 
-            ObjectNode resultNode = objectMapper.createObjectNode();
-            resultNode.set("table", table);
-            resultNode.set("indicator", objectMapper.valueToTree(dto));
-
-            return resultNode;
-
+            if (tableCache.size() >= TABLE_CACHE_MAX_ENTRIES) {
+                tableCache.values().removeIf(entry -> now - entry.timestamp() >= TABLE_CACHE_TTL_MS);
+            }
+            tableCache.put(id, new CachedTable(now, table));
+            return table;
         } catch (BIException e) {
-            log.warn("Could not prepare indicator {}",dto.getCode(),e);
+            log.warn("Could not prepare indicator {}", dto.getCode(), e);
             return objectMapper.createObjectNode().put("error", "Could not process analysis");
         } catch (com.msoft.mbi.cube.limits.ReportLimitException e) {
             throw e;
@@ -156,6 +223,16 @@ public class AnalysisServiceImpl implements AnalysisService {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
+    }
+
+    /** A row is a grand-total row when any cell's className contains "totGrl". */
+    private static boolean isTotalRow(JsonNode row) {
+        if (row == null || !row.isArray()) return false;
+        for (JsonNode cell : row) {
+            JsonNode className = cell.get("className");
+            if (className != null && className.asText().contains("totGrl")) return true;
+        }
+        return false;
     }
 
     private static void validateInput(AnalysisInput input) {

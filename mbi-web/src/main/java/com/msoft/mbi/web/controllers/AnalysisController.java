@@ -88,10 +88,12 @@ public class AnalysisController {
                 content = @Content(schema = @Schema(type = "object", description = "Report table JSON"))),
         @ApiResponse(responseCode = "404", description = "Analysis not found")
     })
-    public ResponseEntity<Object> getJsonTable(@Parameter(description = "Analysis ID", required = true) @PathVariable Integer id) {
+    public ResponseEntity<Object> getJsonTable(@Parameter(description = "Analysis ID", required = true) @PathVariable Integer id,
+                                               @Parameter(description = "Page (0-based); omit for the full table") @RequestParam(required = false) Integer page,
+                                               @Parameter(description = "Page size; omit for the full table") @RequestParam(required = false) Integer size) {
         IndicatorDTO dto = this.indService.getBIIndLogicDTO(id);
 
-        ObjectNode table = this.analysisService.getTableAsJson(dto);
+        ObjectNode table = this.analysisService.getTableAsJson(dto, page, size);
 
         if (table != null) {
             return ResponseEntity.ok(table);

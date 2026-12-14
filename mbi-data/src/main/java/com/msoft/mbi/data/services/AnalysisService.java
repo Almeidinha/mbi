@@ -16,4 +16,10 @@ public interface AnalysisService {
 
     ObjectNode getTableAsJson(IndicatorDTO dto);
 
+    /**
+     * Executes the analysis once, caches the full table, and returns a page.
+     * Passing null page/size returns the full table (uncached shape).
+     */
+    ObjectNode getTableAsJson(IndicatorDTO dto, Integer page, Integer size);
+
 }
