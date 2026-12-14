@@ -49,7 +49,7 @@ public class AnalysisServiceImpl implements AnalysisService {
     private static final int TABLE_CACHE_MAX_ENTRIES = 32;
     private final Map<Integer, CachedTable> tableCache = new ConcurrentHashMap<>();
 
-    private record CachedTable(long timestamp, ObjectNode table) {}
+    private record CachedTable(long timestamp, long editSequence, ObjectNode table) {}
 
     @Override
     @org.springframework.transaction.annotation.Transactional
@@ -151,7 +151,7 @@ public class AnalysisServiceImpl implements AnalysisService {
             tableCache.remove(dto.getCode());
         }
 
-        ObjectNode fullTable = getCachedTable(dto);
+        ObjectNode fullTable = getCachedTable(dto, saved.getEditSequence());
 
         ObjectNode resultNode = objectMapper.createObjectNode();
         resultNode.set("indicator", objectMapper.valueToTree(dto));
@@ -195,12 +195,15 @@ public class AnalysisServiceImpl implements AnalysisService {
         return resultNode;
     }
 
-    private ObjectNode getCachedTable(IndicatorDTO dto) {
+    private ObjectNode getCachedTable(IndicatorDTO dto, long editSequence) {
         int id = dto.getCode();
         long now = System.currentTimeMillis();
 
         CachedTable cached = tableCache.get(id);
-        if (cached != null && now - cached.timestamp() < TABLE_CACHE_TTL_MS) {
+        // editSequence is bumped by IndicatorRevision.touch() on any edit
+        // (analysis update, filter save, field changes), so a mismatch means
+        // the cached table is stale.
+        if (cached != null && cached.editSequence() == editSequence && now - cached.timestamp() < TABLE_CACHE_TTL_MS) {
             return cached.table();
         }
 
@@ -213,7 +216,7 @@ public class AnalysisServiceImpl implements AnalysisService {
             if (tableCache.size() >= TABLE_CACHE_MAX_ENTRIES) {
                 tableCache.values().removeIf(entry -> now - entry.timestamp() >= TABLE_CACHE_TTL_MS);
             }
-            tableCache.put(id, new CachedTable(now, table));
+            tableCache.put(id, new CachedTable(now, editSequence, table));
             return table;
         } catch (BIException e) {
             log.warn("Could not prepare indicator {}", dto.getCode(), e);
