@@ -91,6 +91,33 @@ public class AnalysisServiceImpl implements AnalysisService {
             fields.forEach(biIndEntity::updateField);
         }
 
+        if (analysisInput.getBiAreaByArea() != null && analysisInput.getBiAreaByArea().getId() != null) {
+            biIndEntity.setBiAreaByArea(areaService.findById(analysisInput.getBiAreaByArea().getId()));
+        }
+
+        if (analysisInput.getBiSearchClause() != null && biIndEntity.getBiSearchClause() != null) {
+            biIndEntity.getBiSearchClause().setSqlText(analysisInput.getBiSearchClause().getSqlText());
+        }
+        if (analysisInput.getBiFromClause() != null && biIndEntity.getBiFromClause() != null) {
+            biIndEntity.getBiFromClause().setSqlText(analysisInput.getBiFromClause().getSqlText());
+        }
+        if (analysisInput.getBiWhereClause() != null && biIndEntity.getBiWhereClause() != null) {
+            biIndEntity.getBiWhereClause().setSqlText(analysisInput.getBiWhereClause().getSqlText());
+        }
+
+        // Replace permission grants when provided.
+        if (analysisInput.getPermissions() != null) {
+            for (AnalysisPermission permission : analysisInput.getPermissions()) {
+                if (permission.getType() == PermissionType.USER) access.requireUser(permission.getUserId());
+                else if (permission.getType() == PermissionType.GROUP) access.requireGroup(permission.getGroupId());
+            }
+            analysisInput.setId(id);
+            this.userIndService.deleteByIndicatorId(id);
+            this.userGroupIndService.deleteByIndicatorId(id);
+            this.userIndService.saveAll(buildUserPermissions(analysisInput));
+            this.userGroupIndService.saveAll(buildUserGroupPermissions(analysisInput));
+        }
+
         this.indService.update(id, biIndEntity);
 
         return this.biIndToIndicatorDTOMapper.biEntityToDTO(biIndEntity);
