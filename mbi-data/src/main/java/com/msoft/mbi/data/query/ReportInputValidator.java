@@ -12,6 +12,40 @@ public final class ReportInputValidator {
         if (dto == null || dto.getFields() == null || dto.getFields().isEmpty() || dto.getFields().size() > 128)
             throw new ReportLimitException("REPORT_FIELD_LIMIT");
         validateForMapping(dto);
+        validateTableJoins(dto);
+    }
+
+    /**
+     * Rejects Cartesian products: every table in the FROM clause must be joined
+     * (referenced by alias) in the WHERE clause when more than one table is used.
+     * Without this, disconnected fact tables produce astronomically large results
+     * that run for minutes and then time out.
+     */
+    static void validateTableJoins(IndicatorDTO dto) {
+        String from = dto.getFromClause();
+        if (from == null) return;
+        String tablesPart = from.replaceFirst("(?i)^\\s*FROM\\s+", "").trim();
+        if (tablesPart.isEmpty()) return;
+
+        String[] entries = tablesPart.split("\\s*,\\s*");
+        if (entries.length < 2) return;
+
+        String where = dto.getWhereClause() == null ? "" : dto.getWhereClause();
+        List<String> unjoined = new ArrayList<>();
+        for (String entry : entries) {
+            String[] tokens = entry.trim().split("\\s+");
+            if (tokens.length == 0) continue;
+            String alias = tokens[tokens.length - 1];
+            boolean joined = java.util.regex.Pattern
+                    .compile("\\b" + java.util.regex.Pattern.quote(alias) + "\\.")
+                    .matcher(where).find();
+            if (!joined) unjoined.add(alias);
+        }
+
+        if (!unjoined.isEmpty()) {
+            throw new IllegalArgumentException("Missing relation for table(s) " + String.join(", ", unjoined)
+                    + ". Add the join in Relations to avoid a cartesian product.");
+        }
     }
 
     public static void validateForMapping(IndicatorDTO dto) {
