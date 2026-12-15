@@ -43,7 +43,7 @@ public final class ReportInputValidator {
         }
 
         if (!unjoined.isEmpty()) {
-            throw new IllegalArgumentException("Missing relation for table(s) " + String.join(", ", unjoined)
+            throw new com.msoft.mbi.data.services.AnalysisValidationException("Missing relation for table(s) " + String.join(", ", unjoined)
                     + ". Add the join in Relations to avoid a cartesian product.");
         }
     }

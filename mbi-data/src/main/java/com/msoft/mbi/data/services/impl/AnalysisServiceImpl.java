@@ -195,6 +195,11 @@ public class AnalysisServiceImpl implements AnalysisService {
         return resultNode;
     }
 
+    @Override
+    public void validateAnalysis(IndicatorDTO dto) {
+        com.msoft.mbi.data.query.ReportInputValidator.validate(dto);
+    }
+
     private ObjectNode getCachedTable(IndicatorDTO dto, long editSequence) {
         int id = dto.getCode();
         long now = System.currentTimeMillis();

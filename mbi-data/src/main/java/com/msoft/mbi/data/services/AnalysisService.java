@@ -23,4 +23,7 @@ public interface AnalysisService {
      */
     ObjectNode getTableAsJson(IndicatorDTO dto, Integer page, Integer size, boolean refresh);
 
+    /** Validates an analysis without executing it (fast pre-save check). */
+    void validateAnalysis(IndicatorDTO dto);
+
 }

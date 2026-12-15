@@ -102,6 +102,18 @@ public class AnalysisController {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
     }
 
+    @PostMapping("/{id}/validate")
+    @Operation(summary = "Validate analysis", description = "Validates an analysis configuration without executing it")
+    @ApiResponses({
+        @ApiResponse(responseCode = "204", description = "Analysis is valid"),
+        @ApiResponse(responseCode = "400", description = "Analysis has configuration errors")
+    })
+    public ResponseEntity<Void> validateAnalysis(@Parameter(description = "Analysis ID", required = true) @PathVariable Integer id) {
+        IndicatorDTO dto = this.indService.getBIIndLogicDTO(id);
+        this.analysisService.validateAnalysis(dto);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/{id}/table")
     @Operation(summary = "Get analysis table as JSON from DTO", description = "Executes an analysis table query from a provided IndicatorDTO")
     @ApiResponses({
