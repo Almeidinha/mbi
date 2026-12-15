@@ -88,6 +88,8 @@ public class BIIndServiceImpl implements BIIndService {
     public void changeSequence(int id, boolean sequence) {
         BIIndEntity indicator = access.requireIndicator(id, true);
         indicator.setUsesSequence(sequence);
+        // Bump the edit sequence so the cached analysis table is invalidated.
+        indicator.setEditSequence(Math.incrementExact(indicator.getEditSequence()));
         indRepository.saveAndFlush(indicator);
     }
     @Override public List<BIIndInfoDTO> getIndicatorListDescription() { return findAllDTOs(); }
