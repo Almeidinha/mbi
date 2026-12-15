@@ -22,7 +22,14 @@ public final class ReportInputValidator {
      * that run for minutes and then time out.
      */
     static void validateTableJoins(IndicatorDTO dto) {
-        String from = dto.getFromClause();
+        validateJoins(dto.getFromClause(), dto.getWhereClause());
+    }
+
+    /**
+     * Rejects Cartesian products: every table in the FROM clause must be joined
+     * (referenced by alias) in the WHERE clause when more than one table is used.
+     */
+    public static void validateJoins(String from, String whereClause) {
         if (from == null) return;
         String tablesPart = from.replaceFirst("(?i)^\\s*FROM\\s+", "").trim();
         if (tablesPart.isEmpty()) return;
@@ -30,7 +37,7 @@ public final class ReportInputValidator {
         String[] entries = tablesPart.split("\\s*,\\s*");
         if (entries.length < 2) return;
 
-        String where = dto.getWhereClause() == null ? "" : dto.getWhereClause();
+        String where = whereClause == null ? "" : whereClause;
         List<String> unjoined = new ArrayList<>();
         for (String entry : entries) {
             String[] tokens = entry.trim().split("\\s+");

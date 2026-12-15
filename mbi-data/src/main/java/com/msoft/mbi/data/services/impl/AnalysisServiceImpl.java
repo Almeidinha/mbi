@@ -196,8 +196,14 @@ public class AnalysisServiceImpl implements AnalysisService {
     }
 
     @Override
-    public void validateAnalysis(IndicatorDTO dto) {
-        com.msoft.mbi.data.query.ReportInputValidator.validate(dto);
+    public void validateAnalysis(com.msoft.mbi.data.api.dtos.AnalysisValidateDTO dto) {
+        if (dto == null) throw new IllegalArgumentException("Validation input required");
+        if (dto.fieldCount() < 1 || dto.fieldCount() > 128)
+            throw new com.msoft.mbi.cube.limits.ReportLimitException("REPORT_FIELD_LIMIT");
+        if ((dto.fromClause() != null && dto.fromClause().length() > 65_536)
+                || (dto.whereClause() != null && dto.whereClause().length() > 65_536))
+            throw new com.msoft.mbi.cube.limits.ReportLimitException("REPORT_QUERY_LIMIT");
+        com.msoft.mbi.data.query.ReportInputValidator.validateJoins(dto.fromClause(), dto.whereClause());
     }
 
     private ObjectNode getCachedTable(IndicatorDTO dto, long editSequence) {
