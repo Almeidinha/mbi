@@ -101,9 +101,8 @@ public class BIAnalysisFieldServiceImpl implements BIAnalysisFieldService {
                     if (field.getDefaultField() != null) {
                         entity.setDefaultField(field.getDefaultField());
                     }
-                    if (field.getColumnWidth() != null) {
-                        entity.setColumnWidth(field.getColumnWidth());
-                    }
+                    // Always apply so an explicit null clears the width ("auto").
+                    entity.setColumnWidth(field.getColumnWidth());
                     if (field.getColumnAlignment() != null) {
                         entity.setColumnAlignment(field.getColumnAlignment());
                     }
