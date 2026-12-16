@@ -130,7 +130,7 @@ public class HTMLTable extends HTMLTableComponent {
     }
 
     private void writeAttributeIfNotEmpty(Writer out, String attributeName, String attributeValue) throws IOException {
-        if (!attributeValue.isEmpty()) {
+        if (attributeValue != null && !attributeValue.isEmpty()) {
             out.write(attributeName + "=\"" + attributeValue + "\" ");
         }
     }

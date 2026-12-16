@@ -37,7 +37,7 @@ public abstract class HTMLComponent {
     }
 
     private void appendAttributeIfNotEmpty(StringBuilder s, String attributeName, String attributeValue) {
-        if (!attributeValue.isEmpty()) {
+        if (attributeValue != null && !attributeValue.isEmpty()) {
             s.append(attributeName).append("=\"").append(attributeValue).append("\" ");
         }
     }
