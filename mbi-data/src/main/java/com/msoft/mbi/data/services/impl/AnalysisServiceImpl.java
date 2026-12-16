@@ -206,6 +206,29 @@ public class AnalysisServiceImpl implements AnalysisService {
         com.msoft.mbi.data.query.ReportInputValidator.validateJoins(dto.fromClause(), dto.whereClause());
     }
 
+    @Override
+    public String getTableAsHtml(IndicatorDTO dto) {
+        BIIndEntity saved = access.requireIndicator(dto.getCode(), false);
+        if (!Objects.equals(saved.getConnectionId(), dto.getTenantId())) access.requireAdmin();
+        access.requireConnection(dto.getTenantId());
+
+        com.msoft.mbi.data.query.ReportInputValidator.validate(dto);
+
+        try {
+            BITenantEntity biTenant = tenantService.findById(dto.getTenantId());
+            Indicator ind = indicatorMapper.dtoToIndicator(dto);
+            return reportExecutor.execute(ind, biTenant, report -> report.getStringTable(true));
+        } catch (com.msoft.mbi.cube.limits.ReportLimitException e) {
+            throw e;
+        } catch (org.springframework.dao.DataAccessException e) {
+            throw e;
+        } catch (org.springframework.security.access.AccessDeniedException | IllegalArgumentException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     private ObjectNode getCachedTable(IndicatorDTO dto, long editSequence) {
         int id = dto.getCode();
         long now = System.currentTimeMillis();
