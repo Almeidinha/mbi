@@ -7,6 +7,7 @@ import com.msoft.mbi.cube.multi.column.ColumnMetaData;
 import com.msoft.mbi.cube.multi.dimension.DimensionMetaData;
 import com.msoft.mbi.cube.multi.metadata.MetaDataField;
 import com.msoft.mbi.cube.multi.metrics.MetricMetaData;
+import com.msoft.mbi.cube.multi.metrics.calculated.MetricCalculatedFunctionMetaData;
 import com.msoft.mbi.cube.multi.renderers.MaskRenderer;
 import com.msoft.mbi.cube.multi.renderers.CellProperty;
 import com.msoft.mbi.cube.multi.renderers.linkHTML.MaskLinkHTMLDynamicValueRenderer;
@@ -213,7 +214,13 @@ public class JsonPrinter implements Printer {
         String formattedValue = metaData.isUsePercent()
                 ? this.getDecimalPlacesValue(valor, metaData.getDecimalPlacesNumber()) + "%"
                 : this.getDecimalPlacesValue(valor, metaData.getDecimalPlacesNumber());
-        this.addCell(cellProperty, formattedValue, valor, metaData, null, 1, 1, false);
+        ObjectNode cell = this.addCell(cellProperty, formattedValue, valor, metaData, null, 1, 1, false);
+        if (metaData instanceof MetricCalculatedFunctionMetaData calculated) {
+            // Marks AV/AH and other calculated analysis columns so the FE can
+            // style them; the function also feeds future frontend alert evaluation.
+            cell.put("calculated", true);
+            cell.put("function", calculated.getFieldFunction());
+        }
     }
 
     @Override
@@ -269,7 +276,7 @@ public class JsonPrinter implements Printer {
      * @param kind           explicit semantic kind, or null to derive it
      * @param withSpan       whether colspan/rowspan are emitted
      */
-    private void addCell(String legacyProperty, String formattedValue, Object rawValue, ColumnMetaData metaData,
+    private ObjectNode addCell(String legacyProperty, String formattedValue, Object rawValue, ColumnMetaData metaData,
                          String kind, int colspan, int rowspan, boolean withSpan) {
         reportBudget.outputCell(colspan, rowspan);
         reportBudget.outputText(formattedValue);
@@ -289,6 +296,7 @@ public class JsonPrinter implements Printer {
         addRawValue(jsonObject, rawValue);
         addFieldMetadata(jsonObject, metaData);
         this.cells.add(jsonObject);
+        return jsonObject;
     }
 
     private static String resolveKind(String legacyProperty) {

@@ -7,6 +7,9 @@ import com.msoft.mbi.cube.multi.Cube;
 import com.msoft.mbi.cube.multi.coloralertcondition.ColorAlertConditionsMetrica;
 import com.msoft.mbi.cube.multi.dimension.Dimension;
 import com.msoft.mbi.cube.multi.metrics.MetricMetaData;
+import com.msoft.mbi.cube.multi.metrics.calculated.MetricCalculatedAVParticipationMetaData;
+import com.msoft.mbi.cube.multi.metrics.calculated.MetricCalculatedAccParticipationAVMetaData;
+import com.msoft.mbi.cube.multi.metrics.calculated.MetricCalculatedFunctionMetaData;
 
 public class PrintMetricLineTotalLines extends MetricLinePrinter {
 
@@ -22,10 +25,27 @@ public class PrintMetricLineTotalLines extends MetricLinePrinter {
         for (MetricMetaData metaData : this.metricMetaData) {
             if (metaData.isTotalLines()) {
                 this.printMetricValue(metaData, cellProperty, dimensionLine, previousDimensionLine, dimensionColumn, printer, cube, lineType);
+            } else if (isVerticalAnalysisMetric(metaData)) {
+                // A participation column totals to 100%: the grand total is
+                // 100% of itself. The generic total path cannot resolve the
+                // line context of a calculated metric, so compute it directly.
+                printer.printMetricValue(cellProperty, 100.0, metaData);
             } else {
                 printer.printColumn(cellProperty, printer.getEmptyValue());
             }
         }
+    }
+
+    private static boolean isVerticalAnalysisMetric(MetricMetaData metaData) {
+        if (!(metaData instanceof MetricCalculatedFunctionMetaData calculated)) {
+            return false;
+        }
+        String function = calculated.getFieldFunction();
+        // Only true participation (%) columns total to 100%. The accumulated
+        // value AV column holds absolute values; its last line already is the
+        // grand total, so an extra total cell would be redundant.
+        return MetricCalculatedAVParticipationMetaData.AV.equals(function)
+                || MetricCalculatedAccParticipationAVMetaData.ACC_PARTICIPATION_AV.equals(function);
     }
 
     @Override
