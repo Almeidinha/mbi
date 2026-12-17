@@ -56,6 +56,8 @@ public class SecurityConfiguration {
                         .requestMatchers("/api/v1/analysis/**", "/api/v1/indicator/**",
                                 "/api/v1/field/**", "/api/v1/filters/**", "/api/v1/metric/restrictions/**",
                                 "/api/v1/user-ind/**", "/actuator/health").authenticated()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/home/**").authenticated()
+                        .requestMatchers("/api/v1/home/**").hasAuthority("ADMIN")
                         .anyRequest().denyAll())
                 .authenticationProvider(authenticationProvider())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
