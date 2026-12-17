@@ -2,6 +2,7 @@ package com.msoft.mbi.data.services.impl;
 
 import com.msoft.mbi.data.api.dtos.indicators.FieldListDTO;
 import com.msoft.mbi.data.api.dtos.indicators.entities.BIAnalysisFieldDTO;
+import com.msoft.mbi.data.api.dtos.indicators.entities.BIAnalysisFieldPatchDTO;
 import com.msoft.mbi.data.api.mapper.indicators.entities.BIAnalysisFieldMapper;
 import com.msoft.mbi.data.repositories.BIAnalysisFieldRepository;
 import com.msoft.mbi.data.services.BIAnalysisFieldService;
@@ -154,6 +155,39 @@ public class BIAnalysisFieldServiceImpl implements BIAnalysisFieldService {
                 BiAnalysisFieldId.builder().fieldId(dto.getId().getFieldId()).indicatorId(dto.getId().getIndicatorId()).build(),
                 this.analysisFieldMapper.dtoToEntity(dto));
         return this.analysisFieldMapper.biEntityToDTO(field);
+    }
+
+    @Override
+    public BIAnalysisFieldDTO patchDto(BIAnalysisFieldPatchDTO dto) {
+        if (dto.getId() == null || dto.getId().getFieldId() == null || dto.getId().getIndicatorId() == null) {
+            throw new IllegalArgumentException("Field id is required");
+        }
+        BiAnalysisFieldId id = BiAnalysisFieldId.builder()
+                .fieldId(dto.getId().getFieldId())
+                .indicatorId(dto.getId().getIndicatorId())
+                .build();
+        access.requireIndicator(id.getIndicatorId(), true);
+
+        BIAnalysisFieldEntity entity = this.analysisFieldRepository.findById(id)
+                .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Analysis field not found: " + id));
+
+        com.msoft.mbi.data.security.Versions.requireCurrent(dto.getVersion(), entity.getVersion());
+        revisions.touch(id.getIndicatorId());
+
+        if (dto.getTitle() != null) entity.setTitle(dto.getTitle());
+        if (dto.getFieldType() != null) entity.setFieldType(dto.getFieldType());
+        if (dto.getDataType() != null) entity.setDataType(dto.getDataType());
+        if (dto.getDefaultField() != null) entity.setDefaultField(dto.getDefaultField());
+        // Always applied: an explicit null clears the width back to "auto".
+        entity.setColumnWidth(dto.getColumnWidth());
+        if (dto.getColumnAlignment() != null) entity.setColumnAlignment(dto.getColumnAlignment());
+        if (dto.getDateMask() != null) entity.setDateMask(dto.getDateMask());
+        if (dto.getDelegateOrder() != null) entity.setDelegateOrder(dto.getDelegateOrder());
+        if (dto.getFilterSequence() != null) entity.setFilterSequence(dto.getFilterSequence());
+        if (dto.getDrillDown() != null) entity.setDrillDown(dto.getDrillDown());
+
+        BIAnalysisFieldEntity saved = this.analysisFieldRepository.saveAndFlush(entity);
+        return this.analysisFieldMapper.biEntityToDTO(saved);
     }
 
     public List<BIAnalysisFieldDTO> updateDtoList(List<BIAnalysisFieldDTO> dtos) {

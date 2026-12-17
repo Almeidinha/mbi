@@ -2,6 +2,7 @@ package com.msoft.mbi.web.controllers;
 
 import com.msoft.mbi.data.api.dtos.indicators.FieldListDTO;
 import com.msoft.mbi.data.api.dtos.indicators.entities.BIAnalysisFieldDTO;
+import com.msoft.mbi.data.api.dtos.indicators.entities.BIAnalysisFieldPatchDTO;
 import com.msoft.mbi.data.services.BIAnalysisFieldService;
 import com.msoft.mbi.model.BiAnalysisFieldId;
 import io.swagger.v3.oas.annotations.Operation;
@@ -72,6 +73,22 @@ public class BIAnalysisFieldController {
     })
     public ResponseEntity<BIAnalysisFieldDTO> updateField(@RequestBody BIAnalysisFieldDTO dto){
         BIAnalysisFieldDTO updatedDto = fieldService.updateDto(dto);
+
+        if (updatedDto != null) {
+            return ResponseEntity.ok(updatedDto);
+        }
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+    }
+
+    @PatchMapping
+    @Operation(summary = "Partially update analysis field", description = "Applies only the provided properties of an analysis field")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Analysis field updated",
+                content = @Content(schema = @Schema(implementation = BIAnalysisFieldDTO.class))),
+        @ApiResponse(responseCode = "404", description = "Analysis field not found")
+    })
+    public ResponseEntity<BIAnalysisFieldDTO> patchField(@RequestBody BIAnalysisFieldPatchDTO dto){
+        BIAnalysisFieldDTO updatedDto = fieldService.patchDto(dto);
 
         if (updatedDto != null) {
             return ResponseEntity.ok(updatedDto);
