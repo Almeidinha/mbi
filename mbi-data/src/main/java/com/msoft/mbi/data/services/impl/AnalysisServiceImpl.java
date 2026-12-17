@@ -243,17 +243,19 @@ public class AnalysisServiceImpl implements AnalysisService {
         }
     }
 
-    /** A row is a grand-total row when any cell is a TOTAL cell. */
+    /**
+     * A row is a grand-total row when its FIRST cell is a spanning TOTAL cell
+     * without a field. Detail rows also contain TOTAL cells for the
+     * Acumulado/Média/Total columns, but those always carry a fieldId.
+     */
     private static boolean isTotalRow(JsonNode row) {
-        if (row == null || !row.isArray()) return false;
-        for (JsonNode cell : row) {
-            JsonNode kind = cell.get("kind");
-            if (kind != null && "TOTAL".equals(kind.asText())) return true;
-            // Transition fallback for legacy class-based payloads.
-            JsonNode className = cell.get("className");
-            if (className != null && className.asText().contains("totGrl")) return true;
-        }
-        return false;
+        if (row == null || !row.isArray() || row.isEmpty()) return false;
+        JsonNode first = row.get(0);
+        JsonNode kind = first.get("kind");
+        if (kind != null && "TOTAL".equals(kind.asText()) && first.get("fieldId") == null) return true;
+        // Transition fallback for legacy class-based payloads.
+        JsonNode className = first.get("className");
+        return className != null && className.asText().contains("totGrl") && first.get("fieldId") == null;
     }
 
     private static void validateInput(AnalysisInput input) {
