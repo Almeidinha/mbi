@@ -59,7 +59,6 @@ public class Indicator {
         frozenStatus = false;
         this.analysisGroupPermissions = new ArrayList<>();
         this.analysisUserPermissions = new ArrayList<>();
-        this.analysisComments = new AnalysisComments();
         this.fields = new ArrayList<>();
         this.filters = new Filters();
         this.filtersFunction = new FiltersFunction();
@@ -77,7 +76,6 @@ public class Indicator {
     private List<Field> fields;
     private Filters filters;
     private FiltersFunction filtersFunction;
-    private AnalysisComments analysisComments;
     private List<AnalysisUserPermission> analysisUserPermissions;
     private List<AnalysisGroupPermissions> analysisGroupPermissions;
     private String fileName;
@@ -465,26 +463,6 @@ public class Indicator {
         }
     }
 
-    public String getStringTable(boolean montaSemLink) throws BIException {
-        StringWriter out = new StringWriter();
-
-        if (!montaSemLink) {
-            if (this.multidimensional) {
-                HtmlHelper.buildStringDrillUp(this.dimensionColumn.get(0).isDrillUp());
-            } else {
-                this.buildDefaultStringDrillUp();
-            }
-        }
-
-        HtmlHelper.buildStringTitleAndDrillUp(out, montaSemLink, this.name);
-
-        reportBudget.check();
-        this.cubeTable.process(new PrinterHTML(out, (!montaSemLink)));
-        reportBudget.outputText(out.toString());
-        return out.toString();
-
-    }
-
     public ObjectNode getJsonTable(boolean montaSemLink) {
         reportBudget.outputText(name);
 
@@ -584,13 +562,6 @@ public class Indicator {
         }
         arrayNode.add(json);
         return arrayNode;
-    }
-
-    public String buildDefaultStringDrillUp() {
-        if (!checkColumnsDimension()) {
-            return "";
-        }
-        return HtmlHelper.buildDefaultStringDrillUp(this);
     }
 
     private ObjectNode buildJsonTitleAndDrillUp(boolean noLinks, ArrayNode drillUpTable) {
@@ -985,33 +956,68 @@ public class Indicator {
     }
 
     private void processColorAlerts(Map<Field, MetaDataField> biCubeMappedFields) throws BIException {
-        List<ColorAlert> colorAlertsList = colorAlerts.getColorAlertList();
-        for (ColorAlert colorAlert : colorAlertsList) {
-            MetaDataField metadataField = biCubeMappedFields.get(colorAlert.getFirstField());
-            if (metadataField == null) {
+        Map<Integer, Field> fieldsById = new HashMap<>();
+        Map<Integer, MetaDataField> metadataByFieldId = new HashMap<>();
+        for (Map.Entry<Field, MetaDataField> entry : biCubeMappedFields.entrySet()) {
+            fieldsById.put(entry.getKey().getFieldId(), entry.getKey());
+            metadataByFieldId.put(entry.getKey().getFieldId(), entry.getValue());
+        }
+
+        for (ColorAlert colorAlert : colorAlerts.getColorAlertList()) {
+            if (colorAlert.getFirstField() == null || colorAlert.getOperator() == null) {
                 continue;
             }
 
-            int action = Objects.equals(colorAlert.getAction(), ColorAlert.LINHA) ? ColorAlertMetadata.PAINT_LINE_ACTION : ColorAlertMetadata.PAINT_CELL_ACTION;
-            AlertProperty props = colorAlert.getAlertProperty();
-            String backgroundColor = props.getCellBackgroundColor().startsWith("#") ? props.getCellBackgroundColor().substring(1) : props.getCellBackgroundColor();
-            String fontColor = props.getFontColor().startsWith("#") ? props.getFontColor().substring(1) : props.getFontColor();
+            // Alerts arrive with their own Field instances; re-link them to the
+            // indicator's fields so identity-based lookups keep working.
+            Field firstField = fieldsById.get(colorAlert.getFirstField().getFieldId());
+            MetaDataField metadataField = metadataByFieldId.get(colorAlert.getFirstField().getFieldId());
+            if (firstField == null || metadataField == null) {
+                continue;
+            }
+            colorAlert.setFirstField(firstField);
+            if (colorAlert.getFirstFieldFunction() == null) {
+                colorAlert.setFirstFieldFunction(ColorAlert.SEM_FUNCAO);
+            }
 
-            if (!colorAlert.isCompareToAnotherField()) {
-                ColorAlertMetadata cubeAlert = createAlertMetaDataCube(colorAlert, action, fontColor, backgroundColor);
-                metadataField.addColorAlert(cubeAlert, ColorAlertMetadata.VALUE_ALERT_TYPE);
-            } else {
-                String value = colorAlert.getFirstDoubleValue();
-                if ("".equals(value)) {
-                    value = "0.00";
+            try {
+                int action = Objects.equals(colorAlert.getAction(), ColorAlert.LINHA) ? ColorAlertMetadata.PAINT_LINE_ACTION : ColorAlertMetadata.PAINT_CELL_ACTION;
+                AlertProperty props = colorAlert.getAlertProperty();
+                String backgroundColor = stripHash(props.getCellBackgroundColor());
+                String fontColor = stripHash(props.getFontColor());
+
+                if (!colorAlert.isCompareToAnotherField()) {
+                    ColorAlertMetadata cubeAlert = createAlertMetaDataCube(colorAlert, action, fontColor, backgroundColor);
+                    metadataField.addColorAlert(cubeAlert, ColorAlertMetadata.VALUE_ALERT_TYPE);
+                } else {
+                    Field secondField = colorAlert.getSecondField() == null ? null : fieldsById.get(colorAlert.getSecondField().getFieldId());
+                    if (secondField == null) {
+                        continue;
+                    }
+                    colorAlert.setSecondField(secondField);
+
+                    String value = colorAlert.getFirstValue() == null ? "" : colorAlert.getFirstDoubleValue();
+                    if ("".equals(value)) {
+                        value = "0.00";
+                    }
+                    ColorAlertMetadata alertMetadata = new ColorAlertMetadata(colorAlert.getSequence(), colorAlert.getOperator().getSymbol(),
+                            Double.parseDouble(value), action, colorAlert.getFirstFieldFunction(), fontColor, backgroundColor, props.getFontName(),
+                            props.hasBold(), props.hasItalic(), props.getFontSize(), colorAlert.getValueType(), colorAlert.getSecondField().getTitle(),
+                            colorAlert.getSecondFieldFunction());
+                    metadataField.addColorAlert(alertMetadata, ColorAlertMetadata.SECOND_FIELD_ALERT_TYPE);
                 }
-                ColorAlertMetadata alertMetadata = new ColorAlertMetadata(colorAlert.getSequence(), colorAlert.getOperator().getSymbol(),
-                        Double.parseDouble(value), action, colorAlert.getFirstFieldFunction(), fontColor, backgroundColor, props.getFontName(),
-                        props.hasBold(), props.hasItalic(), props.getFontSize(), colorAlert.getValueType(), colorAlert.getSecondField().getTitle(),
-                        colorAlert.getSecondFieldFunction());
-                metadataField.addColorAlert(alertMetadata, ColorAlertMetadata.SECOND_FIELD_ALERT_TYPE);
+            } catch (RuntimeException e) {
+                // A malformed legacy alert must not break the whole report.
+                log.warn("Could not configure color alert {}: {}", colorAlert.getSequence(), e.getMessage());
             }
         }
+    }
+
+    private static String stripHash(String color) {
+        if (color == null) {
+            return "";
+        }
+        return color.startsWith("#") ? color.substring(1) : color;
     }
 
     private void createCubeMetadataMetricFilterRestrictions(CubeMetaData cubeMetaData) throws BIException {

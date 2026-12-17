@@ -206,29 +206,6 @@ public class AnalysisServiceImpl implements AnalysisService {
         com.msoft.mbi.data.query.ReportInputValidator.validateJoins(dto.fromClause(), dto.whereClause());
     }
 
-    @Override
-    public String getTableAsHtml(IndicatorDTO dto) {
-        BIIndEntity saved = access.requireIndicator(dto.getCode(), false);
-        if (!Objects.equals(saved.getConnectionId(), dto.getTenantId())) access.requireAdmin();
-        access.requireConnection(dto.getTenantId());
-
-        com.msoft.mbi.data.query.ReportInputValidator.validate(dto);
-
-        try {
-            BITenantEntity biTenant = tenantService.findById(dto.getTenantId());
-            Indicator ind = indicatorMapper.dtoToIndicator(dto);
-            return reportExecutor.execute(ind, biTenant, report -> report.getStringTable(true));
-        } catch (com.msoft.mbi.cube.limits.ReportLimitException e) {
-            throw e;
-        } catch (org.springframework.dao.DataAccessException e) {
-            throw e;
-        } catch (org.springframework.security.access.AccessDeniedException | IllegalArgumentException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-    }
-
     private ObjectNode getCachedTable(IndicatorDTO dto, long editSequence) {
         int id = dto.getCode();
         long now = System.currentTimeMillis();
@@ -266,10 +243,13 @@ public class AnalysisServiceImpl implements AnalysisService {
         }
     }
 
-    /** A row is a grand-total row when any cell's className contains "totGrl". */
+    /** A row is a grand-total row when any cell is a TOTAL cell. */
     private static boolean isTotalRow(JsonNode row) {
         if (row == null || !row.isArray()) return false;
         for (JsonNode cell : row) {
+            JsonNode kind = cell.get("kind");
+            if (kind != null && "TOTAL".equals(kind.asText())) return true;
+            // Transition fallback for legacy class-based payloads.
             JsonNode className = cell.get("className");
             if (className != null && className.asText().contains("totGrl")) return true;
         }

@@ -102,17 +102,6 @@ public class AnalysisController {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
     }
 
-    @GetMapping(value = "/{id}/html", produces = "text/html;charset=UTF-8")
-    @Operation(summary = "Get analysis table as legacy HTML", description = "Executes an analysis and returns the legacy HTML table")
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Analysis table HTML"),
-        @ApiResponse(responseCode = "404", description = "Analysis not found")
-    })
-    public ResponseEntity<String> getHtmlTable(@Parameter(description = "Analysis ID", required = true) @PathVariable Integer id) {
-        IndicatorDTO dto = this.indService.getBIIndLogicDTO(id);
-        return ResponseEntity.ok(this.analysisService.getTableAsHtml(dto));
-    }
-
     @PostMapping("/validate")
     @Operation(summary = "Validate analysis", description = "Validates the current analysis configuration without executing it")
     @ApiResponses({

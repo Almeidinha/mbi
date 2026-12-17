@@ -5,6 +5,7 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 import com.msoft.mbi.cube.multi.column.ColumnMetaData;
 import com.msoft.mbi.cube.multi.dimension.DimensionMetaData;
+import com.msoft.mbi.cube.multi.metadata.MetaDataField;
 import com.msoft.mbi.cube.multi.metrics.MetricMetaData;
 import com.msoft.mbi.cube.multi.renderers.MaskRenderer;
 import com.msoft.mbi.cube.multi.renderers.CellProperty;
@@ -15,21 +16,38 @@ import lombok.Setter;
 
 import java.text.NumberFormat;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
+/**
+ * Renders the analysis table as JSON.
+ * <p>
+ * Styling is a frontend concern: this printer does not emit CSS classes or a
+ * style map. It emits the formatted value plus structured metadata
+ * (raw value, field id, field type, data type, semantic cell kind and the
+ * matched color-alert sequence) so the React frontend can render and style
+ * the table itself.
+ */
 @Getter
 @Setter
 public class JsonPrinter implements Printer {
+
+    public static final String CELL_KIND_VALUE = "VALUE";
+    public static final String CELL_KIND_TOTAL = "TOTAL";
+    public static final String CELL_KIND_PARTIAL_TOTAL = "PARTIAL_TOTAL";
+    public static final String CELL_KIND_SEQUENCE = "SEQUENCE";
+    public static final String CELL_KIND_HEADER = "HEADER";
+
+    private static final Pattern ALERT_CLASS_PATTERN = Pattern.compile("alrt(\\d+)");
 
     private final ObjectMapper mapper;
     private com.msoft.mbi.cube.limits.ReportBudget reportBudget = new com.msoft.mbi.cube.limits.ReportBudget(
             com.msoft.mbi.cube.limits.ReportBudget.Limits.defaults());
 
-    public JsonPrinter(ObjectNode jsonNode,com.msoft.mbi.cube.limits.ReportBudget budget) {
+    public JsonPrinter(ObjectNode jsonNode, com.msoft.mbi.cube.limits.ReportBudget budget) {
         this(jsonNode);
         this.reportBudget = budget;
     }
-
-    private final ObjectNode styles;
 
     private final ArrayNode headers;
 
@@ -38,37 +56,19 @@ public class JsonPrinter implements Printer {
 
     ObjectNode resultNode;
 
-    private final Map<CellProperty, String> columnSpecificProperties;
-
     private final HtmlEffectApplier htmlEffectApplier;
-
-    private static final String BACKGROUND_COLOR = "backgroundColor";
-    private static final String FONT_SIZE = "fontSize";
-    private static final String FONT_FAMILY = "fontFamily";
-    private static final String COLOR = "color";
-    private static final String FONT_WEIGHT = "fontWeight";
-    private static final String TEXT_ALIGN = "textAlign";
-    private static final String FLOAT = "float";
-    private static final String WIDTH = "width";
-    private static final String BORDER_COLOR = "borderColor";
 
     public JsonPrinter() {
         this.mapper = new ObjectMapper();
         this.rows = mapper.createArrayNode();
         this.headers = mapper.createArrayNode();
-        this.styles = mapper.createObjectNode();
         this.resultNode = mapper.createObjectNode();
-        this.columnSpecificProperties = new HashMap<>();
         this.htmlEffectApplier = new HtmlEffectApplierApply();
     }
 
     public JsonPrinter(ObjectNode jsonNode) {
         this();
         this.resultNode = jsonNode;
-    }
-
-    private void print(String text) {
-        System.out.println("texto : " + text);
     }
 
     @Override
@@ -80,7 +80,6 @@ public class JsonPrinter implements Printer {
     public void endPrinting() {
         this.resultNode.set("headers", this.headers);
         this.resultNode.set("rows", this.rows);
-        this.resultNode.set("styles", this.styles);
     }
 
     @Override
@@ -110,67 +109,47 @@ public class JsonPrinter implements Printer {
         }
     }
 
+    // ---------------------------------------------------------------------
+    // Style hooks: intentionally no-ops. Visual styling is done by the FE.
+    // ---------------------------------------------------------------------
+
     @Override
     public void addStyle(CellProperty cellProperty, String name) {
-        this.createStyles(cellProperty, name);
+        // no-op: styling is a frontend concern
     }
 
     @Override
     public void addColumnHeaderStyle(CellProperty cellProperty, String name) {
-        CellProperty cellPropertyCabecalho = new CellProperty();
-        cellPropertyCabecalho.setBorderColor(cellProperty.getBorderColor());
-        cellPropertyCabecalho.setSpecificBorder(cellProperty.isSpecificBorder());
-        cellPropertyCabecalho.setFontColor(cellProperty.getFontColor());
-        cellPropertyCabecalho.setFontName(cellProperty.getFontName());
-        cellPropertyCabecalho.setBold(cellProperty.isBold());
-        cellPropertyCabecalho.setFontSize(cellProperty.getFontSize());
-        cellPropertyCabecalho.setBackGroundColor(cellProperty.getBackGroundColor());
-        for (String attribute : cellProperty.getExtraAttributes().keySet()) {
-            cellPropertyCabecalho.addExtraAttributes(attribute, cellProperty.getExtraAttributes().get(attribute));
-        }
-        this.addStyle(cellPropertyCabecalho, name);
+        // no-op: styling is a frontend concern
     }
 
     @Override
     public void addColumnSpecificPropertyStyle(CellProperty cellProperty, String name) {
-        this.columnSpecificProperties.put(cellProperty, name);
-        this.addStyle(cellProperty, name);
+        // no-op: styling is a frontend concern
     }
 
     @Override
     public void addLinkStyle(CellProperty cellProperty, String name) {
-        this.addStyle(cellProperty, name);
+        // no-op: styling is a frontend concern
     }
 
     @Override
     public void printColumn(String cellProperty, String formattedValue) {
-        reportBudget.outputCell(1,1);
-        reportBudget.outputText(formattedValue);
-        ObjectNode jsonObject = mapper.createObjectNode();
-        jsonObject.put("className", cellProperty);
-        jsonObject.put("value", formattedValue);
-        this.cells.add(jsonObject);
+        this.addCell(cellProperty, formattedValue, null, null, null, 1, 1, false);
     }
 
     @Override
     public void printColumn(String cellProperty, String formattedValue, int colspan, int rowspan) {
-        reportBudget.outputCell(colspan,rowspan);
-        reportBudget.outputText(formattedValue);
-        ObjectNode jsonObject = this.mapper.createObjectNode();
-        jsonObject.put("colspan", colspan);
-        jsonObject.put("rowspan", rowspan);
-        jsonObject.put("className", cellProperty);
-        jsonObject.put("value", formattedValue);
-        this.cells.add(jsonObject);
+        this.addCell(cellProperty, formattedValue, null, null, null, colspan, rowspan, true);
     }
 
     @Override
     public void printColumnHeader(String cellProperty, ColumnMetaData metaData) {
         ObjectNode jsonObject = this.mapper.createObjectNode();
         jsonObject.put("title", metaData.getTitle());
-        jsonObject.set("properties", this.getHeaderColumnContent(metaData, 1, 1, cellProperty));
+        jsonObject.set("properties", this.getHeaderColumnContent(metaData, 1, 1));
 
-        reportBudget.outputCell(1,1);
+        reportBudget.outputCell(1, 1);
         reportBudget.outputText(metaData.getTitle());
         headers.add(jsonObject);
     }
@@ -179,8 +158,8 @@ public class JsonPrinter implements Printer {
     public void printColumnHeader(String cellProperty, ColumnMetaData metaData, int colspan, int rowspan) {
         ObjectNode jsonObject = this.mapper.createObjectNode();
         jsonObject.put("title", metaData.getTitle());
-        jsonObject.set("properties", this.getHeaderColumnContent(metaData, colspan, rowspan, cellProperty));
-        reportBudget.outputCell(1,1);
+        jsonObject.set("properties", this.getHeaderColumnContent(metaData, colspan, rowspan));
+        reportBudget.outputCell(1, 1);
         reportBudget.outputText(jsonObject.path("title").asText());
         this.headers.add(jsonObject);
     }
@@ -189,8 +168,11 @@ public class JsonPrinter implements Printer {
     public void printColumnHeader(String cellProperty, String title) {
         ObjectNode jsonObject = mapper.createObjectNode();
         jsonObject.put("title", title);
-        jsonObject.put("property", cellProperty);
-        reportBudget.outputCell(1,1);
+        ObjectNode properties = jsonObject.putObject("properties");
+        properties.put("colspan", 1);
+        properties.put("rowspan", 1);
+        properties.put("html", title);
+        reportBudget.outputCell(1, 1);
         reportBudget.outputText(jsonObject.path("title").asText());
         this.headers.add(jsonObject);
     }
@@ -206,21 +188,20 @@ public class JsonPrinter implements Printer {
 
     @Override
     public void printTotalPartialHeader(String cellProperty, String value, int colspan, int rowspan, DimensionMetaData dimensionMetaData) {
-        this.printColumn(cellProperty, value, colspan, rowspan);
+        this.addCell(cellProperty, value, null, dimensionMetaData, CELL_KIND_HEADER, colspan, rowspan, true);
     }
 
     @Override
     public void printColumnValue(String cellProperty, int colspan, int rowspan, Object value, ColumnMetaData metaData) {
         String printValue = this.applyDynamicHtmlEffect(metaData.getFormattedValue(value), (metaData.getFormattedValue(value)), metaData.getHTMLDynamicEffectRenderer());
-        this.printColumn(cellProperty + " " + this.getColumnSpecificStyle(metaData), printValue, colspan, rowspan);
+        this.addCell(cellProperty, printValue, value, metaData, null, colspan, rowspan, true);
     }
 
     @Override
     public void printColumnValue(String cellProperty, Object value, ColumnMetaData metaData) {
         String printValue = this.applyDynamicHtmlEffect(metaData.getFormattedValue(value), (value != null ? value.toString() : null), metaData.getHTMLDynamicEffectRenderer());
-        this.printColumn(cellProperty + " " + this.getColumnSpecificStyle(metaData), printValue);
+        this.addCell(cellProperty, printValue, value, metaData, null, 1, 1, false);
     }
-
 
     @Override
     public void printDimensionLineValue(String cellProperty, int colspan, int rowspan, Object valor, DimensionMetaData metaData) {
@@ -229,35 +210,31 @@ public class JsonPrinter implements Printer {
 
     @Override
     public void printMetricValue(String cellProperty, Double valor, MetricMetaData metaData) {
-        String metricCellProperty = this.getColumnSpecificStyle(metaData);
-        if (metricCellProperty != null) {
-            cellProperty += " " + metricCellProperty;
-        }
-        if (!metaData.isUsePercent())
-            this.printNumberValue(cellProperty, valor, metaData.getDecimalPlacesNumber());
-        else
-            this.printPercentNumberValue(cellProperty, valor, metaData.getDecimalPlacesNumber());
+        String formattedValue = metaData.isUsePercent()
+                ? this.getDecimalPlacesValue(valor, metaData.getDecimalPlacesNumber()) + "%"
+                : this.getDecimalPlacesValue(valor, metaData.getDecimalPlacesNumber());
+        this.addCell(cellProperty, formattedValue, valor, metaData, null, 1, 1, false);
     }
 
     @Override
     public void printNumberValue(String cellProperty, Double valor, int decimalNumber) {
-        this.printColumn(cellProperty, this.getDecimalPlacesValue(valor, decimalNumber));
+        this.addCell(cellProperty, this.getDecimalPlacesValue(valor, decimalNumber), valor, null, null, 1, 1, false);
     }
 
     @Override
     public void printSequenceField(DimensionMetaData dimensionMetaData, String sequence, int colspan, int rowspan) {
-        this.printColumn(CellProperty.CELL_PROPERTY_SEQUENCE, sequence, colspan, rowspan);
+        this.addCell(CellProperty.CELL_PROPERTY_SEQUENCE, sequence, sequence, dimensionMetaData, CELL_KIND_SEQUENCE, colspan, rowspan, true);
     }
 
     @Override
     public void printSequenceField(String sequence) {
-        this.printColumn(CellProperty.CELL_PROPERTY_SEQUENCE, sequence);
+        this.addCell(CellProperty.CELL_PROPERTY_SEQUENCE, sequence, sequence, null, CELL_KIND_SEQUENCE, 1, 1, false);
     }
 
     @Override
     public void printPercentNumberValue(String name, Double value, int decimalNumber) {
         String valueToApply = this.getDecimalPlacesValue(value, decimalNumber) + "%";
-        this.printColumn(name, valueToApply);
+        this.addCell(name, valueToApply, value, null, null, 1, 1, false);
     }
 
     @Override
@@ -280,6 +257,94 @@ public class JsonPrinter implements Printer {
 
     }
 
+    /**
+     * Builds one cell node.
+     *
+     * @param legacyProperty legacy class string coming from the cube builders;
+     *                       used only to derive the semantic kind and the alert
+     *                       sequence, never emitted as-is
+     * @param formattedValue display value (may contain link HTML)
+     * @param rawValue       unformatted value, when known
+     * @param metaData       column metadata, when known
+     * @param kind           explicit semantic kind, or null to derive it
+     * @param withSpan       whether colspan/rowspan are emitted
+     */
+    private void addCell(String legacyProperty, String formattedValue, Object rawValue, ColumnMetaData metaData,
+                         String kind, int colspan, int rowspan, boolean withSpan) {
+        reportBudget.outputCell(colspan, rowspan);
+        reportBudget.outputText(formattedValue);
+
+        ObjectNode jsonObject = this.mapper.createObjectNode();
+        if (withSpan) {
+            jsonObject.put("colspan", colspan);
+            jsonObject.put("rowspan", rowspan);
+        }
+        jsonObject.put("value", formattedValue);
+        jsonObject.put("kind", kind != null ? kind : resolveKind(legacyProperty));
+
+        Integer alertSequence = resolveAlertSequence(legacyProperty);
+        if (alertSequence != null) {
+            jsonObject.put("alert", alertSequence);
+        }
+        addRawValue(jsonObject, rawValue);
+        addFieldMetadata(jsonObject, metaData);
+        this.cells.add(jsonObject);
+    }
+
+    private static String resolveKind(String legacyProperty) {
+        if (legacyProperty == null) {
+            return CELL_KIND_VALUE;
+        }
+        if (legacyProperty.contains(CellProperty.CELL_PROPERTY_TOTAL_GENERAL)) {
+            return CELL_KIND_TOTAL;
+        }
+        if (legacyProperty.contains(CellProperty.CELL_PROPERTY_TOTAL_PARTIAL_LINES)) {
+            return CELL_KIND_PARTIAL_TOTAL;
+        }
+        if (legacyProperty.contains(CellProperty.CELL_PROPERTY_SEQUENCE)) {
+            return CELL_KIND_SEQUENCE;
+        }
+        return CELL_KIND_VALUE;
+    }
+
+    private static Integer resolveAlertSequence(String legacyProperty) {
+        if (legacyProperty == null) {
+            return null;
+        }
+        Matcher matcher = ALERT_CLASS_PATTERN.matcher(legacyProperty);
+        return matcher.find() ? Integer.valueOf(matcher.group(1)) : null;
+    }
+
+    private static void addRawValue(ObjectNode jsonObject, Object rawValue) {
+        if (rawValue == null) {
+            return;
+        }
+        if (rawValue instanceof Number number) {
+            jsonObject.put("rawValue", number.doubleValue());
+        } else {
+            jsonObject.put("rawValue", rawValue.toString());
+        }
+    }
+
+    private static void addFieldMetadata(ObjectNode jsonObject, ColumnMetaData metaData) {
+        if (metaData == null) {
+            return;
+        }
+        MetaDataField field = metaData.getMetadataField();
+        if (field == null) {
+            return;
+        }
+        if (field.getId() != null) {
+            jsonObject.put("fieldId", field.getId());
+        }
+        if (field.getFieldType() != null) {
+            jsonObject.put("fieldType", field.getFieldType());
+        }
+        if (field.getDataType() != null) {
+            jsonObject.put("dataType", field.getDataType());
+        }
+    }
+
     private String getDecimalPlacesValue(Double valor, int decimalNumber) {
         NumberFormat numberInstance = NumberFormat.getInstance(Locale.GERMANY);
         numberInstance.setMinimumFractionDigits(decimalNumber);
@@ -287,53 +352,11 @@ public class JsonPrinter implements Printer {
         return numberInstance.format(valor.doubleValue());
     }
 
-    public String getColumnSpecificStyle(ColumnMetaData metaData) {
-        return this.columnSpecificProperties.get(metaData.getCellProperty());
-    }
-
-    private void addToPropertyTOJsonObject(ObjectNode jsonObject, String propName, Object propValue) {
-        this.addToPropertyTOJsonObject(jsonObject, propName, propValue, "", "");
-    }
-
-    private void addToPropertyTOJsonObject(ObjectNode jsonObject, String propName, Object propValue, String prefix, String suffix) {
-        if (propValue instanceof Integer) {
-            if (!propValue.equals(0)) {
-                jsonObject.put(propName, prefix + propValue + suffix);
-            }
-        } else if (propValue instanceof String) {
-            Optional.of(propValue).ifPresent(color -> jsonObject.put(propName,  prefix + propValue + suffix));
-        }
-    }
-
-    private void createStyles(CellProperty cellProperty, String name) {
-        ObjectNode jsonObject = this.mapper.createObjectNode();
-
-        addToPropertyTOJsonObject(jsonObject, BACKGROUND_COLOR, cellProperty.getBackGroundColor(), "#", "");
-        addToPropertyTOJsonObject(jsonObject, FONT_SIZE, cellProperty.getFontSize(), "", "px");
-        addToPropertyTOJsonObject(jsonObject, FONT_FAMILY, cellProperty.getFontName());
-        addToPropertyTOJsonObject(jsonObject, COLOR, cellProperty.getFontColor(), "#", "");
-        addToPropertyTOJsonObject(jsonObject, FONT_WEIGHT, cellProperty.isBold() ? "bold" : null);
-        addToPropertyTOJsonObject(jsonObject, TEXT_ALIGN, cellProperty.getAlignment());
-        addToPropertyTOJsonObject(jsonObject, FLOAT, cellProperty.getSFloat());
-        addToPropertyTOJsonObject(jsonObject, WIDTH, cellProperty.getWidth(), "", "px");
-        addToPropertyTOJsonObject(jsonObject, BORDER_COLOR, cellProperty.getBorderColor(), "#", "");
-
-        Optional.ofNullable(cellProperty.getExtraAttributes()).ifPresent(extraAttributes -> {
-            for (String attribute : extraAttributes.keySet()) {
-                jsonObject.put(attribute, cellProperty.getExtraAttributes().get(attribute));
-            }
-        });
-
-        this.styles.set(name, jsonObject);
-
-    }
-
-    private ObjectNode getHeaderColumnContent(ColumnMetaData metaData, int colspan, int rowspan, String headerStyle) {
+    private ObjectNode getHeaderColumnContent(ColumnMetaData metaData, int colspan, int rowspan) {
         ObjectNode jsonObject = this.mapper.createObjectNode();
 
         jsonObject.put("colspan", colspan);
         jsonObject.put("rowspan", rowspan);
-        jsonObject.put("className", headerStyle);
         jsonObject.put("html", this.getPrintValue(metaData));
 
         return jsonObject;

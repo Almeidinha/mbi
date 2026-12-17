@@ -1,7 +1,6 @@
 package com.msoft.mbi.data.api.data.filters;
 
 import com.msoft.mbi.data.api.data.exception.BIException;
-import com.msoft.mbi.data.api.data.indicator.Dimension;
 import com.msoft.mbi.data.api.data.indicator.Field;
 import lombok.Data;
 import lombok.Getter;

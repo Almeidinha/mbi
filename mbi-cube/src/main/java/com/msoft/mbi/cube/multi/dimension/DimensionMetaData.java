@@ -56,8 +56,6 @@ public class DimensionMetaData extends ColumnMetaData {
     public static final int LINE = 1;
     public static final int COLUMN = 2;
 
-    private MetaDataField metadataField = null;
-
     protected DimensionMetaData(String title, String column, DataType<?> type) {
         super(title, MetaDataField.DIMENSION);
         this.column = column;
@@ -133,7 +131,7 @@ public class DimensionMetaData extends ColumnMetaData {
         DataType<?> dataType = getDataType(metaDataField.getDataType());
 
         DimensionMetaData dimensionMetaData = new DimensionMetaData(title, column, dataType);
-        dimensionMetaData.setMetadataField(metaDataField);
+        ColumnMetaData.factory(dimensionMetaData, metaDataField);
 
         if (metaDataField.getOrderingField() != null) {
             DimensionMetaData metaData = factory(metaDataField.getOrderingField());

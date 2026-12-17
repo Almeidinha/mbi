@@ -29,6 +29,9 @@ public abstract class ColumnMetaData {
     @Getter
     @Setter
     private String title;
+    @Getter
+    @Setter
+    private MetaDataField metadataField;
     private MaskRenderer maskRenderer;
     private MaskRenderer hTMLEffectRenderer;
     private MaskLinkHTMLDynamicValueRenderer hTMLDynamicEffectRenderer;
@@ -154,6 +157,7 @@ public abstract class ColumnMetaData {
     }
 
     protected static void factory(ColumnMetaData columnMetaData, MetaDataField metaDataField) {
+        columnMetaData.setMetadataField(metaDataField);
         List<MaskColumnMetaData> mascarasCampo = metaDataField.getFieldMask();
         MaskRenderer decorator = new MaskDefaultRenderer();
         for (MaskColumnMetaData mascara : mascarasCampo) {

@@ -26,7 +26,4 @@ public interface AnalysisService {
     /** Validates the current wizard state without executing it (fast pre-save check). */
     void validateAnalysis(com.msoft.mbi.data.api.dtos.AnalysisValidateDTO dto);
 
-    /** Executes the analysis and returns the legacy HTML table. */
-    String getTableAsHtml(IndicatorDTO dto);
-
 }
