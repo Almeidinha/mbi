@@ -85,6 +85,10 @@ public class BIIndEntity extends BaseEntity implements Serializable {
     private boolean usesSequence;
 
     @Basic
+    @Column(name = "paginate", nullable = false)
+    private boolean paginate;
+
+    @Basic
     @Column(name = "table_type", nullable = false)
     private Integer tableType;
 

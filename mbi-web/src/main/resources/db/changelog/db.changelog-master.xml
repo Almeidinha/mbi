@@ -17,4 +17,5 @@
    <include file="/db/changelog/jpa-relations.xml"/>
    <include file="/db/changelog/audit-timestamps.xml"/>
    <include file="/db/changelog/home-layout.xml"/>
+   <include file="/db/changelog/analysis-pagination.xml"/>
 </databaseChangeLog>

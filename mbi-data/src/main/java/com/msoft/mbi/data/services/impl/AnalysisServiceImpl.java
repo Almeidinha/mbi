@@ -96,6 +96,7 @@ public class AnalysisServiceImpl implements AnalysisService {
         biIndEntity.setLastUpdatedUser(currentUserId);
 
         biIndEntity.setTableType(analysisInput.getTableType());
+        biIndEntity.setPaginate(analysisInput.isPaginate());
 
         if (analysisInput.getFields() != null && !analysisInput.getFields().isEmpty()) {
             List<BIAnalysisFieldEntity> fields = buildEntityFieldsFromFieldDto(analysisInput.getFields());
@@ -327,6 +328,7 @@ public class AnalysisServiceImpl implements AnalysisService {
                 .name(analysisInput.getName())
                 .connectionId(UUID.fromString(analysisInput.getConnectionId()))
                 .tableType(analysisInput.getTableType())
+                .paginate(analysisInput.isPaginate())
                 .defaultDisplay(analysisInput.getDefaultDisplay())
                 .biSearchClause(biSearchClause)
                 .biFromClause(bIbiFromClause)

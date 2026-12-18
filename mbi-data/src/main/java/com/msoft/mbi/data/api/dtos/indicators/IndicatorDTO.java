@@ -57,6 +57,7 @@ public class IndicatorDTO {
     private boolean multidimensional;
     private String currentView = "T";
     private String dateFormat = "dd/MM/yyyy";
+    private boolean paginate;
 
     private int leftCoordinates = 10;
     private int topCoordinates = 60;

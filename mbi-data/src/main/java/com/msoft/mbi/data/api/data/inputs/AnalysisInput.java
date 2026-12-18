@@ -25,6 +25,7 @@ public class AnalysisInput {
     private Integer tableType = 1;
     private String defaultDisplay = "T";
     private boolean usesSequence = false;
+    private boolean paginate = false;
     private BIAreaDTO biAreaByArea;
     private List<FieldDTO> fields;
     private BISearchClauseDTO biSearchClause;
