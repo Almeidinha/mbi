@@ -235,12 +235,15 @@ public class DefaultTableBuilder extends TableGenerator {
         String currentLineProps = dimensionLine.getMetricDefaultStyles(this.currentLine);
 
         Map<String, String> propsmap = this.currentLineCellProperties.get(this.currentLine % 2);
+        // "Whole row" alerts are stored as line conditions; the padrão table
+        // must apply them to every metric cell of the row as well.
+        String lineAlertProperty = this.searchLineAlertToApply(metrics, metricLine, metricsMap);
         for (MetricMetaData metricMetaData : this.visibleMetrics) {
             String title = metricMetaData.getTitle();
             Double valor = metrics.get(title).getValue(metricsMap, metricLine, this.previousMetricLine);
             this.currentLineValues.put(title, valor);
             String metricPropToApply = this.searchPropToApplyOnCell(currentLineProps, valor, metricMetaData);
-            propsmap.put(title, metricPropToApply);
+            propsmap.put(title, lineAlertProperty != null ? lineAlertProperty : metricPropToApply);
         }
         String rankingSequence = Optional.ofNullable(dimensionLine.getRankingSequence()).map(String::valueOf).orElse(this.printer.getEmptyValue());
         if (hasSequence) {
@@ -250,6 +253,19 @@ public class DefaultTableBuilder extends TableGenerator {
 
         this.previousMetricLine = metricLine;
 
+    }
+
+    private String searchLineAlertToApply(Map<String, Metric> metrics, MetricLine metricLine, MetricsMap metricsMap) {
+        String property = null;
+        for (MetricMetaData metricMetaData : this.visibleMetrics) {
+            Double valor = metrics.get(metricMetaData.getTitle()).getValue(metricsMap, metricLine, this.previousMetricLine);
+            for (ColorAlertConditions alert : metricMetaData.getColorsAlertLines()) {
+                if (alert.testCondition(valor)) {
+                    property = CellProperty.CELL_PROPERTY_ALERTS_PREFIX + alert.getSequence();
+                }
+            }
+        }
+        return property;
     }
 
 }

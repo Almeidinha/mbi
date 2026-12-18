@@ -15,6 +15,8 @@ public class ColorAlert {
     @Getter
     private int sequence;
     @Getter
+    private String name;
+    @Getter
     private Field firstField;
     private String firstFieldFunction;
     @Getter

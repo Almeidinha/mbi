@@ -21,6 +21,7 @@ public final class ColorAlertEntityConverter {
         }
         ColorAlertDTO dto = new ColorAlertDTO();
         dto.setSequence(entity.getAlertSequence());
+        dto.setName(entity.getAlertName());
 
         FieldDTO firstField = new FieldDTO();
         firstField.setFieldId(entity.getFirstFieldId());

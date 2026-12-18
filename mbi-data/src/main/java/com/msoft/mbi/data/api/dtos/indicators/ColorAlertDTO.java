@@ -11,6 +11,7 @@ import lombok.NoArgsConstructor;
 public class ColorAlertDTO {
 
     private int sequence;
+    private String name;
     private FieldDTO firstField;
     private String firstFieldFunction;
     private OperatorDTO operator;

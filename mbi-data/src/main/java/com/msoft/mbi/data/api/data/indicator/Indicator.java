@@ -646,20 +646,28 @@ public class Indicator {
         loadDefaultFieldRegisters();
         int lastDrillDownSequence = getMaxDrillDownSequence();
 
-        List<MetaDataField> metaDataFields = fields.stream()
-                .filter(this::isFieldValid)
-                .map(field -> {
-                    MetaDataField metaDataField = createCampoMetaData(field);
-                    configureCampoMetaData(field, metaDataField, lastDrillDownSequence);
-                    cubeMetaData.addField(metaDataField, field.getFieldType());
-                    return metaDataField;
-                }).toList();
+        Map<Field, MetaDataField> metaDataFieldHashMap = new HashMap<>();
+        List<MetaDataField> metaDataFields = new ArrayList<>();
+        for (Field field : fields) {
+            if (!isFieldValid(field)) {
+                continue;
+            }
+            MetaDataField metaDataField = createCampoMetaData(field);
+            configureCampoMetaData(field, metaDataField, lastDrillDownSequence);
+            cubeMetaData.addField(metaDataField, field.getFieldType());
+            metaDataFields.add(metaDataField);
+            metaDataFieldHashMap.put(field, metaDataField);
+        }
 
         Optional<MetaDataField> firstColumn =  metaDataFields.stream()
                 .filter(field -> "S".equals(field.getDefaultField()) && this.usesSequence)
                 .findFirst();
 
         firstColumn.ifPresent(this::configureFirstColumn);
+
+        // Same color-alert wiring as the multidimensional path; without it the
+        // padrão table never receives alert conditions.
+        processColorAlerts(metaDataFieldHashMap);
 
         createCubeMetadataMetricFilterRestrictions(cubeMetaData);
         return cubeMetaData;

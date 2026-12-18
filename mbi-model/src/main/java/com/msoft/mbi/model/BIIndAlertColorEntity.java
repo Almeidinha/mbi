@@ -22,6 +22,10 @@ public class BIIndAlertColorEntity {
     private int indicatorId;
 
     @Basic
+    @Column(name = "alert_name", length = 100)
+    private String alertName;
+
+    @Basic
     @Column(name = "first_field_id", nullable = false)
     private int firstFieldId;
 

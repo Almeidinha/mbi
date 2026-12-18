@@ -79,6 +79,7 @@ public class ColorAlertServiceImpl implements ColorAlertService {
             throw new IllegalArgumentException("firstField is required");
         }
         entity.setFirstFieldId(dto.getFirstField().getFieldId());
+        entity.setAlertName(normalizeName(dto.getName()));
         entity.setFirstFieldFunction(defaultIfBlank(dto.getFirstFieldFunction(), DEFAULT_FUNCTION));
         entity.setOperator(dto.getOperator() == null || dto.getOperator().getSymbol() == null
                 ? "=" : dto.getOperator().getSymbol());
@@ -102,6 +103,14 @@ public class ColorAlertServiceImpl implements ColorAlertService {
 
     private static String defaultIfBlank(String value, String fallback) {
         return value == null || value.isBlank() ? fallback : value;
+    }
+
+    private static String normalizeName(String name) {
+        if (name == null || name.isBlank()) {
+            return null;
+        }
+        String trimmed = name.trim();
+        return trimmed.length() > 100 ? trimmed.substring(0, 100) : trimmed;
     }
 
     private static String normalizeColor(String color, String fallback) {
