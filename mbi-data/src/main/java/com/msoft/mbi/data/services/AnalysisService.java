@@ -23,6 +23,12 @@ public interface AnalysisService {
      */
     ObjectNode getTableAsJson(IndicatorDTO dto, Integer page, Integer size, boolean refresh);
 
+    /**
+     * Updates analysis settings that do not change the generated table.
+     * The cached report is kept, so nothing is re-executed.
+     */
+    IndicatorDTO patchAnalysis(int id, com.msoft.mbi.data.api.data.inputs.AnalysisPatch patch);
+
     /** Validates the current wizard state without executing it (fast pre-save check). */
     void validateAnalysis(com.msoft.mbi.data.api.dtos.AnalysisValidateDTO dto);
 

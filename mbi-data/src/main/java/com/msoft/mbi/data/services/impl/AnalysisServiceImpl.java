@@ -141,6 +141,19 @@ public class AnalysisServiceImpl implements AnalysisService {
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional
+    public IndicatorDTO patchAnalysis(int id, com.msoft.mbi.data.api.data.inputs.AnalysisPatch patch) {
+        BIIndEntity entity = access.requireIndicator(id, true);
+        if (patch.getPaginate() != null) {
+            entity.setPaginate(patch.getPaginate());
+        }
+        // Deliberately no revisions.touch / tableCache eviction: pagination is
+        // applied after the cached table is read, so the report stays valid.
+        BIIndEntity saved = this.indService.update(id, entity);
+        return this.biIndToIndicatorDTOMapper.biEntityToDTO(saved);
+    }
+
+    @Override
     public ObjectNode getTableAsJson(IndicatorDTO dto, Integer page, Integer size, boolean refresh) {
         BIIndEntity saved = access.requireIndicator(dto.getCode(), false);
         if (!Objects.equals(saved.getConnectionId(), dto.getTenantId())) access.requireAdmin();

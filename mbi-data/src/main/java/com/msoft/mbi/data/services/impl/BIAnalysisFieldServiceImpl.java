@@ -172,19 +172,52 @@ public class BIAnalysisFieldServiceImpl implements BIAnalysisFieldService {
                 .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Analysis field not found: " + id));
 
         com.msoft.mbi.data.security.Versions.requireCurrent(dto.getVersion(), entity.getVersion());
-        revisions.touch(id.getIndicatorId());
 
-        if (dto.getTitle() != null) entity.setTitle(dto.getTitle());
-        if (dto.getFieldType() != null) entity.setFieldType(dto.getFieldType());
-        if (dto.getDataType() != null) entity.setDataType(dto.getDataType());
-        if (dto.getDefaultField() != null) entity.setDefaultField(dto.getDefaultField());
+        // Width and alignment are presentation-only: the table payload does
+        // not carry them, so they must not invalidate the cached report.
+        boolean tableAffected = false;
+
+        if (dto.getTitle() != null && !dto.getTitle().equals(entity.getTitle())) {
+            entity.setTitle(dto.getTitle());
+            tableAffected = true;
+        }
+        if (dto.getFieldType() != null && !dto.getFieldType().equals(entity.getFieldType())) {
+            entity.setFieldType(dto.getFieldType());
+            tableAffected = true;
+        }
+        if (dto.getDataType() != null && !dto.getDataType().equals(entity.getDataType())) {
+            entity.setDataType(dto.getDataType());
+            tableAffected = true;
+        }
+        if (dto.getDefaultField() != null && !dto.getDefaultField().equals(entity.getDefaultField())) {
+            entity.setDefaultField(dto.getDefaultField());
+            tableAffected = true;
+        }
         // Always applied: an explicit null clears the width back to "auto".
         entity.setColumnWidth(dto.getColumnWidth());
-        if (dto.getColumnAlignment() != null) entity.setColumnAlignment(dto.getColumnAlignment());
-        if (dto.getDateMask() != null) entity.setDateMask(dto.getDateMask());
-        if (dto.getDelegateOrder() != null) entity.setDelegateOrder(dto.getDelegateOrder());
-        if (dto.getFilterSequence() != null) entity.setFilterSequence(dto.getFilterSequence());
-        if (dto.getDrillDown() != null) entity.setDrillDown(dto.getDrillDown());
+        if (dto.getColumnAlignment() != null) {
+            entity.setColumnAlignment(dto.getColumnAlignment());
+        }
+        if (dto.getDateMask() != null && !dto.getDateMask().equals(entity.getDateMask())) {
+            entity.setDateMask(dto.getDateMask());
+            tableAffected = true;
+        }
+        if (dto.getDelegateOrder() != null && !dto.getDelegateOrder().equals(entity.getDelegateOrder())) {
+            entity.setDelegateOrder(dto.getDelegateOrder());
+            tableAffected = true;
+        }
+        if (dto.getFilterSequence() != null && !dto.getFilterSequence().equals(entity.getFilterSequence())) {
+            entity.setFilterSequence(dto.getFilterSequence());
+            tableAffected = true;
+        }
+        if (dto.getDrillDown() != null && !dto.getDrillDown().equals(entity.isDrillDown())) {
+            entity.setDrillDown(dto.getDrillDown());
+            tableAffected = true;
+        }
+
+        if (tableAffected) {
+            revisions.touch(id.getIndicatorId());
+        }
 
         BIAnalysisFieldEntity saved = this.analysisFieldRepository.saveAndFlush(entity);
         return this.analysisFieldMapper.biEntityToDTO(saved);

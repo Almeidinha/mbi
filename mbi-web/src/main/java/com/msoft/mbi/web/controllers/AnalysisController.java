@@ -2,6 +2,7 @@ package com.msoft.mbi.web.controllers;
 
 import tools.jackson.databind.node.ObjectNode;
 import com.msoft.mbi.data.api.data.inputs.AnalysisInput;
+import com.msoft.mbi.data.api.data.inputs.AnalysisPatch;
 import com.msoft.mbi.data.api.dtos.indicators.IndicatorDTO;
 import com.msoft.mbi.data.services.AnalysisService;
 import com.msoft.mbi.data.services.BIIndService;
@@ -100,6 +101,18 @@ public class AnalysisController {
             return ResponseEntity.ok(table);
         }
         return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+    }
+
+    @PatchMapping("/{id}")
+    @Operation(summary = "Partially update analysis settings", description = "Updates settings that do not require re-executing the analysis")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Analysis updated",
+                content = @Content(schema = @Schema(implementation = IndicatorDTO.class))),
+        @ApiResponse(responseCode = "404", description = "Analysis not found")
+    })
+    public ResponseEntity<IndicatorDTO> patchAnalysis(@Parameter(description = "Analysis ID", required = true) @PathVariable Integer id,
+                                                      @RequestBody AnalysisPatch patch) {
+        return ResponseEntity.ok(this.analysisService.patchAnalysis(id, patch));
     }
 
     @PostMapping("/validate")
