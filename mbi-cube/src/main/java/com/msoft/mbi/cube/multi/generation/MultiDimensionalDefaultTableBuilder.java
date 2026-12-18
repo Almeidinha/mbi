@@ -303,7 +303,11 @@ public class MultiDimensionalDefaultTableBuilder extends TableGenerator {
 
     private void printTotalGeneralLines(int colspanSequenceLineLevels) {
         this.openLine();
-        this.printer.printColumn(CellProperty.CELL_PROPERTY_TOTAL_GENERAL, this.printer.getEmptyValue(), colspanSequenceLineLevels, 1);
+        // One cell per leading column (sequence + line dimensions), so the
+        // totals row lines up with the detail rows cell by cell.
+        for (int i = 0; i < Math.max(1, colspanSequenceLineLevels); i++) {
+            this.printer.printColumn(CellProperty.CELL_PROPERTY_TOTAL_GENERAL, this.printer.getEmptyValue());
+        }
         List<String> alertFunctions = new ArrayList<>();
         alertFunctions.add(MetricMetaData.TOTAL_GENERAL);
 

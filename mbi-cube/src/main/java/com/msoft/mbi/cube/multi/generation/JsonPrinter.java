@@ -180,11 +180,12 @@ public class JsonPrinter implements Printer {
 
     @Override
     public void printDimensionLineHeader(DimensionMetaData dimensionMetaData) {
-        if (!dimensionMetaData.hasSequenceFields()) {
-            this.printColumnHeader(CellProperty.CELL_PROPERTY_DIMENSION_HEADER, dimensionMetaData);
-        } else {
-            this.printColumnHeader(CellProperty.CELL_PROPERTY_DIMENSION_HEADER, dimensionMetaData, 2, 1);
+        if (dimensionMetaData.hasSequenceFields()) {
+            // Like the standard table: sequence is its own column, so it gets
+            // its own header cell instead of widening the dimension header.
+            this.printColumnHeader(CellProperty.CELL_PROPERTY_SEQUENCE_HEADER, "Seq");
         }
+        this.printColumnHeader(CellProperty.CELL_PROPERTY_DIMENSION_HEADER, dimensionMetaData);
     }
 
     @Override
