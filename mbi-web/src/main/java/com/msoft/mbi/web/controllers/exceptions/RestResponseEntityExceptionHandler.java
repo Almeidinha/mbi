@@ -26,6 +26,12 @@ public class RestResponseEntityExceptionHandler extends ResponseEntityExceptionH
         return ResponseEntity.badRequest().body(java.util.Map.of("error", "Invalid request"));
     }
 
+    @ExceptionHandler(jakarta.persistence.EntityNotFoundException.class)
+    public ResponseEntity<Object> handleNotFound(jakarta.persistence.EntityNotFoundException exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(java.util.Map.of(
+                "error", exception.getMessage() == null ? "Not found" : exception.getMessage()));
+    }
+
     @ExceptionHandler(org.springframework.dao.OptimisticLockingFailureException.class)
     public ResponseEntity<Object> handleStaleUpdate(org.springframework.dao.OptimisticLockingFailureException exception) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(java.util.Map.of("error", "Resource changed; reload and retry", "code", "STALE_VERSION"));

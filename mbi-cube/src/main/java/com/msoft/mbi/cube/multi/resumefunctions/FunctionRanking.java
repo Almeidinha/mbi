@@ -30,9 +30,9 @@ public class FunctionRanking implements Serializable {
         int indexPosicoes = expressao.indexOf(" ");
         String operador = expressao.substring(0, indexPosicoes);
         String posicoes = expressao.substring(indexPosicoes).trim();
-        if ("primeiros(n)".equals(operador)) {
+        if ("primeiros(n)".equals(operador) || "first(n)".equals(operador)) {
             return new FunctionRankingFirst((int) Double.parseDouble(posicoes));
-        } else if ("ultimos(n)".equals(operador)) {
+        } else if ("ultimos(n)".equals(operador) || "last(n)".equals(operador)) {
             return new FunctionRankingLast((int) Double.parseDouble(posicoes));
         } else {
             return new FunctionRanking(operador, posicoes);

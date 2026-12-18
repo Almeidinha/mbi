@@ -202,9 +202,13 @@ public class BIAnalysisFieldServiceImpl implements BIAnalysisFieldService {
             entity.setDateMask(dto.getDateMask());
             tableAffected = true;
         }
-        if (dto.getDelegateOrder() != null && !dto.getDelegateOrder().equals(entity.getDelegateOrder())) {
-            entity.setDelegateOrder(dto.getDelegateOrder());
-            tableAffected = true;
+        if (dto.getDelegateOrder() != null) {
+            // 0 means "clear" - field ids start at 1.
+            Integer delegateOrder = dto.getDelegateOrder() == 0 ? null : dto.getDelegateOrder();
+            if (!java.util.Objects.equals(delegateOrder, entity.getDelegateOrder())) {
+                entity.setDelegateOrder(delegateOrder);
+                tableAffected = true;
+            }
         }
         if (dto.getFilterSequence() != null && !dto.getFilterSequence().equals(entity.getFilterSequence())) {
             entity.setFilterSequence(dto.getFilterSequence());

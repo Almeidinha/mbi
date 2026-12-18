@@ -58,6 +58,7 @@ public class IndicatorDTO {
     private String currentView = "T";
     private String dateFormat = "dd/MM/yyyy";
     private boolean paginate;
+    private com.msoft.mbi.data.api.dtos.filters.FiltersFunctionDTO filtersFunction;
 
     private int leftCoordinates = 10;
     private int topCoordinates = 60;

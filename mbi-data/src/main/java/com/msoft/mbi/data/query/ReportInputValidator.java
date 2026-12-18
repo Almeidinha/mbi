@@ -94,6 +94,31 @@ public final class ReportInputValidator {
         List<FieldDTO> fields = new ArrayList<>();
         collectFilterFields(filters, fields);
         validateFields(fields);
+        validateFunctionFilters(filters == null ? null : filters.getFiltersFunction());
+    }
+
+    private static void validateFunctionFilters(com.msoft.mbi.data.api.dtos.filters.FiltersFunctionDTO filtersFunction) {
+        if (filtersFunction == null || filtersFunction.getFilters() == null) {
+            return;
+        }
+        if (filtersFunction.getFilters().size() > 2) {
+            throw new IllegalArgumentException("At most one sequence and one accumulated filter are allowed");
+        }
+        List<FieldDTO> fields = new ArrayList<>();
+        for (com.msoft.mbi.data.api.dtos.filters.FilterFunctionDTO filter : filtersFunction.getFilters()) {
+            if (filter == null || filter.getOperator() == null || filter.getOperator().getSymbol() == null) {
+                throw new IllegalArgumentException("A filter operator is required");
+            }
+            validateText(filter.getOperator().getSymbol());
+            validateText(filter.getValue());
+            if (filter.getType() == com.msoft.mbi.data.api.data.filters.FilterFunction.ACCUMULATED_FILTER) {
+            throw new IllegalArgumentException("The accumulated filter is not supported yet");
+        }
+            if (filter.getField() != null) {
+                fields.add(filter.getField());
+            }
+        }
+        validateFields(fields);
     }
 
     public static void validateFilterInput(com.msoft.mbi.data.api.data.inputs.FilterBuilderInput input) {

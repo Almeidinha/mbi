@@ -29,6 +29,21 @@ public class AnalysisController {
     private final com.msoft.mbi.data.security.AccessPolicy access;
     private final AnalysisService analysisService;
     private final BIIndService indService;
+    private final com.msoft.mbi.data.services.FieldValuesService fieldValuesService;
+
+    @GetMapping("/{id}/field/{fieldId}/values")
+    @Operation(summary = "Distinct field values", description = "Distinct non-null values of an analysis field, optionally filtered by a search term")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Value list"),
+        @ApiResponse(responseCode = "404", description = "Analysis field not found")
+    })
+    public ResponseEntity<java.util.List<String>> getFieldValues(
+            @Parameter(description = "Analysis ID", required = true) @PathVariable Integer id,
+            @Parameter(description = "Field ID", required = true) @PathVariable Integer fieldId,
+            @Parameter(description = "Optional search term") @RequestParam(required = false) String search,
+            @Parameter(description = "Maximum number of values (default 50, max 200)") @RequestParam(required = false) Integer limit) {
+        return ResponseEntity.ok(fieldValuesService.findDistinctValues(id, fieldId, search, limit));
+    }
 
     @PostMapping("/new")
     @Operation(summary = "Create analysis", description = "Creates a new BI analysis (indicator definition)")

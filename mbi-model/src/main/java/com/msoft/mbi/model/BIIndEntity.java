@@ -89,6 +89,26 @@ public class BIIndEntity extends BaseEntity implements Serializable {
     private boolean paginate;
 
     @Basic
+    @Column(name = "seq_filter_operator", length = 20)
+    private String seqFilterOperator;
+
+    @Basic
+    @Column(name = "seq_filter_value", length = 200)
+    private String seqFilterValue;
+
+    @Basic
+    @Column(name = "acc_filter_field_id")
+    private Integer accFilterFieldId;
+
+    @Basic
+    @Column(name = "acc_filter_operator", length = 20)
+    private String accFilterOperator;
+
+    @Basic
+    @Column(name = "acc_filter_value", length = 200)
+    private String accFilterValue;
+
+    @Basic
     @Column(name = "table_type", nullable = false)
     private Integer tableType;
 

@@ -19,4 +19,5 @@
    <include file="/db/changelog/home-layout.xml"/>
    <include file="/db/changelog/analysis-pagination.xml"/>
    <include file="/db/changelog/color-alerts.xml"/>
+   <include file="/db/changelog/function-filters.xml"/>
 </databaseChangeLog>

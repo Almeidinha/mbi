@@ -14,4 +14,5 @@ public class FiltersDTO {
     private DimensionFilterDTO dimensionFilter;
     private MetricFiltersDTO metricFilters;
     private MetricSqlFilterDTO metricSqlFilter;
+    private FiltersFunctionDTO filtersFunction;
 }

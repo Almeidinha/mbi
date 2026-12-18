@@ -43,7 +43,10 @@ public class FiltersServiceImpl implements FiltersService {
         Indicator ind = this.indicatorMapper.dtoToIndicator(dto);
 
         FiltersDTO result = this.filtersMapper.filterToDTO(ind.getFilters());
-        if (result != null) result.setVersion(dto.getVersion());
+        if (result != null) {
+            result.setVersion(dto.getVersion());
+            result.setFiltersFunction(buildFiltersFunctionDTO(ind.getFiltersFunction()));
+        }
         return result;
     }
 
@@ -56,8 +59,61 @@ public class FiltersServiceImpl implements FiltersService {
         Indicator ind = this.indicatorMapper.dtoToIndicator(dto);
 
         FiltersDTO result = this.filtersMapper.filterToDTO(ind.getFilters());
-        if (result != null) result.setVersion(dto.getVersion());
+        if (result != null) {
+            result.setVersion(dto.getVersion());
+            result.setFiltersFunction(buildFiltersFunctionDTO(ind.getFiltersFunction()));
+        }
         return result;
+    }
+
+    private com.msoft.mbi.data.api.dtos.filters.FiltersFunctionDTO buildFiltersFunctionDTO(FiltersFunction filtersFunction) {
+        com.msoft.mbi.data.api.dtos.filters.FiltersFunctionDTO dto = new com.msoft.mbi.data.api.dtos.filters.FiltersFunctionDTO();
+        java.util.List<com.msoft.mbi.data.api.dtos.filters.FilterFunctionDTO> filters = new java.util.ArrayList<>();
+        if (filtersFunction != null && filtersFunction.getFilters() != null) {
+            for (FilterFunction filter : filtersFunction.getFilters()) {
+                if (filter == null || filter.getOperator() == null) continue;
+                com.msoft.mbi.data.api.dtos.filters.FilterFunctionDTO filterDto = new com.msoft.mbi.data.api.dtos.filters.FilterFunctionDTO();
+                filterDto.setType(filter.getType());
+                filterDto.setOperator(new com.msoft.mbi.data.api.dtos.filters.OperatorDTO(
+                        filter.getOperator().getSymbol(), filter.getOperator().getDescription()));
+                filterDto.setValue(filter.getValue());
+                if (filter instanceof FilterSequence sequence) {
+                    filterDto.setRanking(sequence.isRanking());
+                }
+                if (filter instanceof FilterAccumulated accumulated && accumulated.getField() != null) {
+                    filterDto.setField(this.fieldMapper.FieldToDTO(accumulated.getField()));
+                }
+                filters.add(filterDto);
+            }
+        }
+        dto.setFilters(filters);
+        return dto;
+    }
+
+    private void updateFiltersFunction(BIIndEntity entity, com.msoft.mbi.data.api.dtos.filters.FiltersFunctionDTO dto) {
+        String sequenceOperator = null;
+        String sequenceValue = null;
+        Integer accumulatedFieldId = null;
+        String accumulatedOperator = null;
+        String accumulatedValue = null;
+
+        for (com.msoft.mbi.data.api.dtos.filters.FilterFunctionDTO filter : Optional.ofNullable(dto.getFilters()).orElse(java.util.List.of())) {
+            if (filter == null || filter.getOperator() == null) continue;
+            if (filter.getType() == FilterFunction.SEQUENCE_FILTER) {
+                sequenceOperator = filter.getOperator().getSymbol();
+                sequenceValue = filter.getValue();
+            } else if (filter.getType() == FilterFunction.ACCUMULATED_FILTER) {
+                accumulatedOperator = filter.getOperator().getSymbol();
+                accumulatedValue = filter.getValue();
+                accumulatedFieldId = filter.getField() == null ? null : filter.getField().getFieldId();
+            }
+        }
+
+        entity.setSeqFilterOperator(sequenceOperator);
+        entity.setSeqFilterValue(sequenceValue);
+        entity.setAccFilterFieldId(accumulatedFieldId);
+        entity.setAccFilterOperator(accumulatedOperator);
+        entity.setAccFilterValue(accumulatedValue);
     }
 
     private void updateDimensionFilter(BIIndEntity entity, DimensionFilter dimensionFilter) {
@@ -113,6 +169,9 @@ public class FiltersServiceImpl implements FiltersService {
             updateDimensionFilter(entity, filters.getDimensionFilter());
             updateMetricFilters(entity, filters.getMetricFilters());
             updateMetricSqlFilter(entity, filters.getMetricSqlFilter());
+            if (dto.getFiltersFunction() != null) {
+                updateFiltersFunction(entity, dto.getFiltersFunction());
+            }
 
             this.indService.save(entity);
         }

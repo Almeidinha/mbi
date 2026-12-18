@@ -32,6 +32,34 @@ public interface IndicatorMapper {
     })
     Indicator dtoToIndicator(IndicatorDTO dto) throws BIException;
 
+    /**
+     * Sequence (ranking) and accumulated filters are stored as flat analysis
+     * settings; rebuild the domain objects the cube consumes.
+     */
+    default com.msoft.mbi.data.api.data.filters.FiltersFunction filtersFunctionDTOToDomain(
+            com.msoft.mbi.data.api.dtos.filters.FiltersFunctionDTO dto) {
+        com.msoft.mbi.data.api.data.filters.FiltersFunction filtersFunction =
+                new com.msoft.mbi.data.api.data.filters.FiltersFunction();
+        if (dto == null || dto.getFilters() == null) {
+            return filtersFunction;
+        }
+        for (com.msoft.mbi.data.api.dtos.filters.FilterFunctionDTO filter : dto.getFilters()) {
+            if (filter == null || filter.getOperator() == null || filter.getOperator().getSymbol() == null) {
+                continue;
+            }
+            com.msoft.mbi.data.api.data.indicator.Operator operator =
+                    new com.msoft.mbi.data.api.data.indicator.Operator(filter.getOperator().getSymbol());
+            if (filter.getType() == com.msoft.mbi.data.api.data.filters.FilterFunction.SEQUENCE_FILTER) {
+                filtersFunction.addFilter(new com.msoft.mbi.data.api.data.filters.FilterSequence(operator, filter.getValue()));
+            } else if (filter.getType() == com.msoft.mbi.data.api.data.filters.FilterFunction.ACCUMULATED_FILTER) {
+                com.msoft.mbi.data.api.data.indicator.Field field = filter.getField() == null
+                        ? null : FieldMapper.FIELD_MAPPER.dtoToField(filter.getField());
+                filtersFunction.addFilter(new com.msoft.mbi.data.api.data.filters.FilterAccumulated(operator, filter.getValue(), field));
+            }
+        }
+        return filtersFunction;
+    }
+
     List<IndicatorDTO> indicatorListToDTO(List<Indicator> indicators);
 
     @Mappings({

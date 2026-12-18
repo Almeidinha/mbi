@@ -1,5 +1,9 @@
 package com.msoft.mbi.data.api.mapper.indicators.entities;
 
+import com.msoft.mbi.data.api.data.filters.FilterFunction;
+import com.msoft.mbi.data.api.data.indicator.Operators;
+import com.msoft.mbi.data.api.dtos.filters.FilterFunctionDTO;
+import com.msoft.mbi.data.api.dtos.filters.FiltersFunctionDTO;
 import com.msoft.mbi.data.api.dtos.filters.OperatorDTO;
 import com.msoft.mbi.data.api.dtos.indicators.AlertPropertyDTO;
 import com.msoft.mbi.data.api.dtos.indicators.ColorAlertDTO;
@@ -16,6 +20,7 @@ import org.mapstruct.Mappings;
 import org.mapstruct.Named;
 import org.mapstruct.factory.Mappers;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -41,6 +46,7 @@ public interface BIIndToIndicatorDTOMapper {
             @Mapping(target = "metricSqlFilters", source = "biIndSqlMetricFilter.sqlText"),
             @Mapping(target = "metricDimensionRestrictions", source  = "biDimMetricRestrictions", qualifiedByName = "getMetricDimRestrictionsDTO"),
             @Mapping(target = "colorAlerts", source = "biIndAlertColors", qualifiedByName = "getColorAlertsDTO"),
+            @Mapping(target = "filtersFunction", source = ".", qualifiedByName = "getFiltersFunctionDTO"),
             @Mapping(target = "multidimensional", expression = "java(entity.getTableType().equals(2))"),
     })
     IndicatorDTO biEntityToDTO(BIIndEntity entity);
@@ -76,6 +82,7 @@ public interface BIIndToIndicatorDTOMapper {
             @Mapping(target = "metricSqlFilters", source = "biIndSqlMetricFilter.sqlText"),
             @Mapping(target = "metricDimensionRestrictions", source  = "biDimMetricRestrictions", qualifiedByName = "getMetricDimRestrictionsDTO"),
             @Mapping(target = "colorAlerts", source = "biIndAlertColors", qualifiedByName = "getColorAlertsDTO"),
+            @Mapping(target = "filtersFunction", source = ".", qualifiedByName = "getFiltersFunctionDTO"),
             @Mapping(target = "multidimensional", expression = "java(entity.getTableType().equals(2))"),
     })
     List<IndicatorDTO> entityListToDTO(List<BIIndEntity> entities);
@@ -140,6 +147,35 @@ public interface BIIndToIndicatorDTOMapper {
                 .sorted(Comparator.comparingInt(ColorAlertDTO::getSequence))
                 .toList());
         return colorAlerts;
+    }
+
+    @Named("getFiltersFunctionDTO")
+    default FiltersFunctionDTO getFiltersFunctionDTO(BIIndEntity entity) {
+        List<FilterFunctionDTO> filters = new java.util.ArrayList<>();
+        if (entity.getSeqFilterOperator() != null) {
+            FilterFunctionDTO sequence = new FilterFunctionDTO();
+            sequence.setType(FilterFunction.SEQUENCE_FILTER);
+            sequence.setOperator(new OperatorDTO(entity.getSeqFilterOperator(), null));
+            sequence.setValue(entity.getSeqFilterValue());
+            sequence.setRanking(Operators.FIRST_N.equals(entity.getSeqFilterOperator())
+                    || Operators.LAST_N.equals(entity.getSeqFilterOperator()));
+            filters.add(sequence);
+        }
+        if (entity.getAccFilterOperator() != null) {
+            FilterFunctionDTO accumulated = new FilterFunctionDTO();
+            accumulated.setType(FilterFunction.ACCUMULATED_FILTER);
+            accumulated.setOperator(new OperatorDTO(entity.getAccFilterOperator(), null));
+            accumulated.setValue(entity.getAccFilterValue());
+            if (entity.getAccFilterFieldId() != null) {
+                FieldDTO field = new FieldDTO();
+                field.setFieldId(entity.getAccFilterFieldId());
+                accumulated.setField(field);
+            }
+            filters.add(accumulated);
+        }
+        FiltersFunctionDTO filtersFunction = new FiltersFunctionDTO();
+        filtersFunction.setFilters(filters);
+        return filtersFunction;
     }
 
 }
