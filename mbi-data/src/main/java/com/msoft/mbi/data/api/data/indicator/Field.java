@@ -417,7 +417,7 @@ public class Field {
     public String getInternalAlignmentPosition()  {
         if (Optional.ofNullable(this.columnAlignment).isEmpty() || this.columnAlignment.isEmpty()) {
             if (("D").equals(this.fieldType)) {
-                if (this.dataType.equals("D"))
+                if ("D".equals(this.dataType))
                     this.columnAlignment = MIDDLE_COLUMN_ALIGNMENT;
                 else
                     this.columnAlignment = LEFT_COLUMN_ALIGNMENT;
@@ -439,6 +439,11 @@ public class Field {
     }
 
     public void setColumnAlignment(String alignmentPosition) {
+
+        if (alignmentPosition == null || alignmentPosition.isEmpty()) {
+            this.columnAlignment = null;
+            return;
+        }
 
         String lowerCaseAlignmentPosition = alignmentPosition.toLowerCase();
 

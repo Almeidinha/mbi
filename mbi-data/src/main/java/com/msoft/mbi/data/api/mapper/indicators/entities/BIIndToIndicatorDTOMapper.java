@@ -136,40 +136,10 @@ public interface BIIndToIndicatorDTOMapper {
             return colorAlerts;
         }
         colorAlerts.setColorAlertList(entities.stream()
-                .map(BIIndToIndicatorDTOMapper::toColorAlertDTO)
+                .map(ColorAlertEntityConverter::toDTO)
                 .sorted(Comparator.comparingInt(ColorAlertDTO::getSequence))
                 .toList());
         return colorAlerts;
-    }
-
-    private static ColorAlertDTO toColorAlertDTO(BIIndAlertColorEntity entity) {
-        ColorAlertDTO dto = new ColorAlertDTO();
-        dto.setSequence(entity.getAlertSequence());
-        FieldDTO firstField = new FieldDTO();
-        firstField.setFieldId(entity.getFirstFieldId());
-        dto.setFirstField(firstField);
-        dto.setFirstFieldFunction(entity.getFirstFieldFunction());
-        dto.setOperator(new OperatorDTO(entity.getOperator(), null));
-        dto.setFirstValue(entity.getFirstValueReference());
-        dto.setSecondValue(entity.getSecondValueReference());
-        dto.setValueType(entity.getValueType());
-        if (entity.getSecondFiled() != null && entity.getSecondFiled() != 0) {
-            FieldDTO secondField = new FieldDTO();
-            secondField.setFieldId(entity.getSecondFiled());
-            dto.setSecondField(secondField);
-        }
-        dto.setSecondFieldFunction(entity.getSecondFiledFunction());
-        dto.setAction(entity.getAction());
-        dto.setCompareToAnotherField(entity.getSecondFiled() != null && entity.getSecondFiled() != 0);
-
-        AlertPropertyDTO alertProperty = new AlertPropertyDTO();
-        alertProperty.setFontName(entity.getFontName());
-        alertProperty.setFontSize(entity.getFontSize() == null ? 0 : entity.getFontSize());
-        alertProperty.setFontStyle(entity.getFontStyle());
-        alertProperty.setFontColor(entity.getFontColor());
-        alertProperty.setCellBackgroundColor(entity.getBackgroundColor());
-        dto.setAlertProperty(alertProperty);
-        return dto;
     }
 
 }
