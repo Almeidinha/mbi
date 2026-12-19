@@ -7,6 +7,8 @@ import tools.jackson.databind.node.ObjectNode;
 import com.msoft.mbi.data.api.data.*;
 import com.msoft.mbi.data.api.data.inputs.AnalysisInput;
 import com.msoft.mbi.data.api.data.exception.BIException;
+import com.msoft.mbi.data.api.data.indicator.Expression;
+import com.msoft.mbi.data.api.data.indicator.Field;
 import com.msoft.mbi.data.api.data.indicator.Indicator;
 import com.msoft.mbi.data.api.dtos.indicators.FieldDTO;
 import com.msoft.mbi.data.api.dtos.indicators.IndicatorDTO;
@@ -151,6 +153,102 @@ public class AnalysisServiceImpl implements AnalysisService {
         // applied after the cached table is read, so the report stays valid.
         BIIndEntity saved = this.indService.update(id, entity);
         return this.biIndToIndicatorDTOMapper.biEntityToDTO(saved);
+    }
+
+    @Override
+    public com.msoft.mbi.data.api.dtos.ExpressionValidationDTO validateExpression(int id, String expression) {
+        access.requireIndicator(id, false);
+        if (expression == null || expression.isBlank() || expression.length() > 4000) {
+            return new com.msoft.mbi.data.api.dtos.ExpressionValidationDTO(false, List.of(), "The expression is empty or too long");
+        }
+        if (!isBalanced(expression)) {
+            return new com.msoft.mbi.data.api.dtos.ExpressionValidationDTO(false, List.of(), "Unbalanced parentheses");
+        }
+
+        String upper = expression.trim().toUpperCase();
+        boolean conditional = upper.startsWith("SE(") || upper.startsWith("IF(");
+        if (!conditional && upper.matches(".*(<=|>=|<>|[<>=]).*")) {
+            return new com.msoft.mbi.data.api.dtos.ExpressionValidationDTO(false, List.of(),
+                    "Comparisons are only allowed inside a conditional expression, e.g. SE(#$2$! > 10; 1; 0)");
+        }
+        if (upper.matches(".*\\b(SUM|AVG|MIN|MAX|COUNT)\\(.*")) {
+            return new com.msoft.mbi.data.api.dtos.ExpressionValidationDTO(false, List.of(),
+                    "Do not aggregate inside the expression - the field aggregation is applied around it");
+        }
+
+        try {
+            Indicator ind = indicatorMapper.dtoToIndicator(this.indService.getBIIndLogicDTO(id));
+
+            if (conditional) {
+                com.msoft.mbi.data.api.data.filters.ConditionalExpression conditionalExpression =
+                        com.msoft.mbi.data.api.data.htmlbuilder.StringHelper.getExpressionConditional(expression, ind);
+                com.msoft.mbi.data.api.data.indicator.ExpressionCondition condition = conditionalExpression.getExpConditionalPart();
+                List<Expression> parts = java.util.Arrays.asList(
+                        condition.getFirstAttribute(), condition.getSecondAttribute(),
+                        conditionalExpression.getExpPartTrue(), conditionalExpression.getExpPartFalse());
+
+                List<Field> references = new ArrayList<>();
+                for (Expression part : parts) {
+                    if (part == null || part.getExpressionParts() == null || part.getExpressionParts().isEmpty()) {
+                        return new com.msoft.mbi.data.api.dtos.ExpressionValidationDTO(false, List.of(),
+                                "Every part of SE(condition; value; value) must be a valid expression (string constants are not supported)");
+                    }
+                    if (!collectExpressionFields(part.getExpressionParts(), references)) {
+                        return new com.msoft.mbi.data.api.dtos.ExpressionValidationDTO(false, List.of(), "The expression references a field that is not part of this analysis");
+                    }
+                }
+                return metricReferences(references);
+            }
+
+            Expression parsed = ind.getFieldExpression(expression);
+            List<Field> references = new ArrayList<>();
+            if (parsed.getExpressionParts() == null || parsed.getExpressionParts().isEmpty()) {
+                return new com.msoft.mbi.data.api.dtos.ExpressionValidationDTO(false, List.of(), "The expression does not contain any value");
+            }
+            if (!collectExpressionFields(parsed.getExpressionParts(), references)) {
+                return new com.msoft.mbi.data.api.dtos.ExpressionValidationDTO(false, List.of(), "The expression references a field that is not part of this analysis");
+            }
+            return metricReferences(references);
+        } catch (Exception e) {
+            return new com.msoft.mbi.data.api.dtos.ExpressionValidationDTO(false, List.of(),
+                    e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+        }
+    }
+
+    private static com.msoft.mbi.data.api.dtos.ExpressionValidationDTO metricReferences(List<Field> references) {
+        for (Field reference : references) {
+            if (!"M".equals(reference.getFieldType())) {
+                return new com.msoft.mbi.data.api.dtos.ExpressionValidationDTO(false, List.of(),
+                        "Expressions can only reference metrics: " + reference.getTitle() + " is a dimension");
+            }
+        }
+        return new com.msoft.mbi.data.api.dtos.ExpressionValidationDTO(true, references.stream().map(Field::getTitle).toList(), null);
+    }
+
+    private static boolean isBalanced(String expression) {
+        int depth = 0;
+        for (char ch : expression.toCharArray()) {
+            if (ch == '(') depth++;
+            else if (ch == ')' && --depth < 0) return false;
+        }
+        return depth == 0;
+    }
+
+    /** Collects referenced fields; false when a reference could not be resolved. */
+    private static boolean collectExpressionFields(List<?> parts, List<Field> references) {
+        if (parts == null) {
+            return true;
+        }
+        for (Object part : parts) {
+            if (part instanceof Expression nested) {
+                if (!collectExpressionFields(nested.getExpressionParts(), references)) return false;
+            } else if (part instanceof Field field) {
+                references.add(field);
+            } else if (part == null) {
+                return false;
+            }
+        }
+        return true;
     }
 
     @Override

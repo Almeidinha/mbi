@@ -4,10 +4,7 @@ import lombok.Data;
 
 /**
  * Partial update for an analysis field: only non-null properties are applied.
- * <p>
- * {@code columnWidth} is the exception: it is always applied, because the UI
- * must be able to clear it back to "auto" and therefore always sends it
- * (explicit null = auto).
+ * {@code columnWidth} uses 0 as the "clear to auto" sentinel.
  */
 @Data
 public class BIAnalysisFieldPatchDTO {
@@ -18,9 +15,11 @@ public class BIAnalysisFieldPatchDTO {
     private Long version;
 
     private String title;
+    private String name;
     private String fieldType;
     private String dataType;
     private String defaultField;
+    private String aggregationType;
     private Integer columnWidth;
     private String columnAlignment;
     private String dateMask;

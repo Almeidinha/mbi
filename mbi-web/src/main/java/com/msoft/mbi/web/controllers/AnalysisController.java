@@ -130,8 +130,17 @@ public class AnalysisController {
         return ResponseEntity.ok(this.analysisService.patchAnalysis(id, patch));
     }
 
-    @PostMapping("/validate")
-    @Operation(summary = "Validate analysis", description = "Validates the current analysis configuration without executing it")
+    @PostMapping("/{id}/expression/validate")
+    @Operation(summary = "Validate a calculated expression", description = "Parses an expression against the analysis fields and returns the referenced fields or the error")
+    @ApiResponse(responseCode = "200", description = "Validation result",
+            content = @Content(schema = @Schema(implementation = com.msoft.mbi.data.api.dtos.ExpressionValidationDTO.class)))
+    public ResponseEntity<com.msoft.mbi.data.api.dtos.ExpressionValidationDTO> validateExpression(
+            @Parameter(description = "Analysis ID", required = true) @PathVariable Integer id,
+            @RequestBody com.msoft.mbi.data.api.data.inputs.ExpressionInput input) {
+        return ResponseEntity.ok(this.analysisService.validateExpression(id, input.expression()));
+    }
+
+    @PostMapping("/validate")    @Operation(summary = "Validate analysis", description = "Validates the current analysis configuration without executing it")
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Analysis is valid"),
         @ApiResponse(responseCode = "400", description = "Analysis has configuration errors")

@@ -30,8 +30,15 @@ public class Expression {
             if (obj_parte instanceof Parenthesis) {
                 parenthesis = (Parenthesis) obj_parte;
                 if (parenthesis.getType() == Parenthesis.OPEN) {
+                    int endIndex = this.getIndiceFinalExpressao(parenthesis.getLevel(), objetosExpressao);
+                    if (endIndex <= i) {
+                        // Unbalanced parenthesis: keep the raw part instead of
+                        // recursing on the same element forever.
+                        expressionParts.add(obj_parte);
+                        continue;
+                    }
                     expressionParts.add(new Expression(this.getArrayExpressao(parenthesis.getLevel(), objetosExpressao)));
-                    i = this.getIndiceFinalExpressao(parenthesis.getLevel(), objetosExpressao);
+                    i = endIndex;
                 }
 
             } else {

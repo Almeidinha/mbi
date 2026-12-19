@@ -29,6 +29,9 @@ public interface AnalysisService {
      */
     IndicatorDTO patchAnalysis(int id, com.msoft.mbi.data.api.data.inputs.AnalysisPatch patch);
 
+    /** Parses a calculated-field expression against the analysis fields. */
+    com.msoft.mbi.data.api.dtos.ExpressionValidationDTO validateExpression(int id, String expression);
+
     /** Validates the current wizard state without executing it (fast pre-save check). */
     void validateAnalysis(com.msoft.mbi.data.api.dtos.AnalysisValidateDTO dto);
 

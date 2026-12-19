@@ -800,7 +800,9 @@ public class Indicator {
         metaDataField.setDisplayLocation(field.getDisplayLocation() == Constants.LINE ? Constants.COLUMN : Constants.LINE);
         metaDataField.setNullValueMask("-");
         metaDataField.setShowSequence(false);
-        metaDataField.setName(field.getName());
+        metaDataField.setName(field.isExpression()
+                ? convertExpressionToCalculationSyntax(field.getName())
+                : field.getName());
         metaDataField.setNumDecimalPositions(field.getNumDecimalPositions());
         metaDataField.setOrder(field.getOrder());
         metaDataField.setAccumulatedOrder(field.getAccumulatedOrder());
@@ -831,6 +833,36 @@ public class Indicator {
         metaDataField.addHTMLLineMask(mascaraLinkHTML);
 
         return metaDataField;
+    }
+
+    /**
+     * The cube's calculator references fields as [Title], while expressions are
+     * stored with #$fieldCode$! references.
+     */
+    private String convertExpressionToCalculationSyntax(String expression) {
+        if (expression == null) {
+            return null;
+        }
+        StringBuilder result = new StringBuilder(expression);
+        int start;
+        while ((start = result.indexOf("#$")) >= 0) {
+            int end = result.indexOf("$!", start);
+            if (end < 0) {
+                break;
+            }
+            String code = result.substring(start + 2, end);
+            Field referenced;
+            try {
+                referenced = getFieldByCode(code);
+            } catch (NumberFormatException e) {
+                referenced = null;
+            }
+            if (referenced == null) {
+                throw new IllegalArgumentException("Field with code " + code + " does not exist.");
+            }
+            result.replace(start, end + 2, "[" + referenced.getTitle() + "]");
+        }
+        return result.toString();
     }
 
     private void setMetaDataFieldOrder(MetaDataField metaDataField, Field field) {

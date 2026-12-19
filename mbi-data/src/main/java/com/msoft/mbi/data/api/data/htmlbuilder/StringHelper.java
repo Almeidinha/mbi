@@ -90,7 +90,7 @@ public class StringHelper {
 
             switch (ch) {
                 case '(':
-                    processOpeningParenthesis(expressionSlice, openCount++);
+                    processOpeningParenthesis(expressionSlice, ++openCount);
                     break;
                 case ')':
                     processClosingParenthesis(expressionSlice, constantString, openCount--);

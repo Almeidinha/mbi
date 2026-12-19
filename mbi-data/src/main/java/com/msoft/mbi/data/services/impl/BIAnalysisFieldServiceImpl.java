@@ -116,6 +116,9 @@ public class BIAnalysisFieldServiceImpl implements BIAnalysisFieldService {
                     if (field.getFieldOrder() != null) {
                         entity.setFieldOrder(field.getFieldOrder());
                     }
+                    if (field.getLocalApres() != null) {
+                        entity.setLocalApres(field.getLocalApres());
+                    }
                     if (field.getVisualizationSequence() != null) {
                         entity.setVisualizationSequence(field.getVisualizationSequence());
                     }
@@ -185,6 +188,15 @@ public class BIAnalysisFieldServiceImpl implements BIAnalysisFieldService {
             entity.setTitle(dto.getTitle());
             tableAffected = true;
         }
+        if (dto.getName() != null && !dto.getName().equals(entity.getName())) {
+            // The expression of calculated fields lives in the field name.
+            entity.setName(dto.getName());
+            tableAffected = true;
+        }
+        if (dto.getAggregationType() != null && !dto.getAggregationType().equals(entity.getAggregationType())) {
+            entity.setAggregationType(dto.getAggregationType());
+            tableAffected = true;
+        }
         if (dto.getFieldType() != null && !dto.getFieldType().equals(entity.getFieldType())) {
             entity.setFieldType(dto.getFieldType());
             tableAffected = true;
@@ -197,8 +209,11 @@ public class BIAnalysisFieldServiceImpl implements BIAnalysisFieldService {
             entity.setDefaultField(dto.getDefaultField());
             tableAffected = true;
         }
-        // Always applied: an explicit null clears the width back to "auto".
-        entity.setColumnWidth(dto.getColumnWidth());
+        // 0 means "auto": clear the width. Absent leaves it untouched.
+        if (dto.getColumnWidth() != null) {
+            entity.setColumnWidth(dto.getColumnWidth() == 0 ? null : dto.getColumnWidth());
+        }
+
         if (dto.getColumnAlignment() != null) {
             entity.setColumnAlignment(dto.getColumnAlignment());
         }
