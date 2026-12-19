@@ -144,6 +144,10 @@ public class BIAnalysisFieldServiceImpl implements BIAnalysisFieldService {
                     entity.setUsesMediaLine(field.isUsesMediaLine());
                     entity.setHorizontalParticipation(field.isHorizontalParticipation());
                     entity.setHorizontalParticipationAccumulated(field.isHorizontalParticipationAccumulated());
+                    entity.setPartialTotalization(field.isPartialTotalization());
+                    entity.setPartialMedia(field.isPartialMedia());
+                    entity.setPartialExpression(field.isPartialExpression());
+                    entity.setPartialTotalExpression(field.isPartialTotalExpression());
 
                     return this.analysisFieldRepository.saveAndFlush(entity);
                 })

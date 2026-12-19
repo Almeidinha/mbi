@@ -43,6 +43,12 @@ public class BIAnalysisFieldDTO {
     private String tendencyLineColor;
     private String dateMask;
     private boolean partialTotalization;
+
+    private boolean partialMedia;
+
+    private boolean partialExpression;
+
+    private boolean partialTotalExpression;
     private Integer numberOfSteps;
     private Integer ganttGraphPosition;
     private String ganttGraphColor;

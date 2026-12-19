@@ -20,4 +20,5 @@
    <include file="/db/changelog/analysis-pagination.xml"/>
    <include file="/db/changelog/color-alerts.xml"/>
    <include file="/db/changelog/function-filters.xml"/>
+   <include file="/db/changelog/partial-totalizations.xml"/>
 </databaseChangeLog>

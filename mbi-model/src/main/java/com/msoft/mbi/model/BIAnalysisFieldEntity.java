@@ -163,6 +163,18 @@ public class BIAnalysisFieldEntity implements Serializable {
     private boolean partialTotalization;
 
     @Basic
+    @Column(name = "partial_media")
+    private boolean partialMedia;
+
+    @Basic
+    @Column(name = "partial_expression")
+    private boolean partialExpression;
+
+    @Basic
+    @Column(name = "partial_total_expression")
+    private boolean partialTotalExpression;
+
+    @Basic
     @Column(name = "number_of_steps")
     private Integer numberOfSteps;
 
