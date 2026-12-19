@@ -62,13 +62,34 @@ public class BIUtil {
             if (Constants.STRING.equals(type)) {
                 return formatStringToText(valor);
             } else if (Constants.NUMBER.equals(type)) {
-                return formatDoubleToTextObject(valor, field.getNumDecimalPositions());
+                return formatNumberForSql(valor);
             } else {
                 return formatDateToText(valor);
             }
         } catch (Exception e) {
             log.error("Error in BIUtil.textFormat() : " + e.getMessage());
             throw new BIFilterException("Erro ao converter valor para o tipode dado correspondente.", e);
+        }
+    }
+
+    /**
+     * SQL literal for a numeric value: accepts pt-BR ("10.000,01") or en-US
+     * ("10000.01") input, keeps the entered precision (trailing zeros
+     * included) and never rounds to the field's display decimals.
+     */
+    public static String formatNumberForSql(String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return "0";
+        }
+        String normalized = value.trim();
+        if (normalized.contains(",")) {
+            // pt-BR: dots are thousand separators, the comma is the decimal mark.
+            normalized = normalized.replace(".", "").replace(",", ".");
+        }
+        try {
+            return new java.math.BigDecimal(normalized).toPlainString();
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Invalid numeric filter value: " + value, e);
         }
     }
 

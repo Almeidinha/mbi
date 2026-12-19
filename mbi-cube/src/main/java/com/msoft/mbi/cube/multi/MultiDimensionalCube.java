@@ -259,7 +259,7 @@ public class MultiDimensionalCube extends Cube {
     private void applyRankings(Dimensions dimensions, Dimension dimensionPai) {
         Dimension primeiraDimension = (Dimension) dimensions.firstKey();
         if (primeiraDimension.getMetaData().hasSequenceFields() && primeiraDimension.getMetaData().getFunctionRanking() != null) {
-            this.applyRanking((List<Dimension>) dimensions.values(), primeiraDimension.getMetaData().getFunctionRanking(), dimensions.size());
+            this.applyRanking(new java.util.ArrayList<>(dimensions.values()), primeiraDimension.getMetaData().getFunctionRanking(), dimensions.size());
         }
         for (Dimension dimension : dimensionPai.getDimensionsLine().values()) {
             if (!dimension.getDimensionsLine().isEmpty()) {
